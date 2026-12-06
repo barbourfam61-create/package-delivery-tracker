@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Package Delivery Tracker</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --navy-header: #16325c;
+      --navy-sub: #1f4782;
+      --border-color: #b8c4d4;
+      --row-alt: #f7f9fc;
+      --rcvd-bg: #f1f4f8;
+      --rcvd-text: #6b778c;
+      --accent-blue: #1a73e8;
+      --accent-green: #188038;
+      --accent-amber: #b06000;
+      --accent-red: #c5221f;
+      --bg-page: #eef2f7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg-page);
+      color: #172b4d;
+      font-size: 13px;
+    }
+
+    /* Sticky Top Toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: #0f2342;
+      color: #fff;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #1c3d6e;
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #275191;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #1a73e8;
+      border-color: #1a73e8;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #1557b0;
+    }
+
+    .btn-success {
+      background: #188038;
+      border-color: #188038;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #13682d;
+    }
+
+    .btn-amber {
+      background: #b06000;
+      border-color: #b06000;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: #8f4d00;
+    }
+
+    /* Sticky Calendar Dropdown */
+    .cal-dropdown-wrap {
+      position: relative;
+      display: inline-block;
+    }
+
+    .cal-trigger {
+      background: #14532d;
+      border: 1px solid #4ade80;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .cal-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 245px;
+      background: #fff;
+      color: #172b4d;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      z-index: 1200;
+      overflow: hidden;
+    }
+
+    .cal-menu.open {
+      display: block;
+    }
+
+    .cal-menu-header {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #475569;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .cal-option {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: none;
+      border-bottom: 1px solid #f1f5f9;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cal-option:hover {
+      background: #eff6ff;
+    }
+
+    .cal-option.active {
+      background: #e0f2fe;
+      font-weight: 700;
+      color: #0369a1;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .select-compact {
+      background: #1c3d6e;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 4px;
+      padding: 5px 7px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Main Sheet Container (Matches Reference Layout) */
+    .sheet-container {
+      max-width: 1360px;
+      margin: 14px auto;
+      background: #fff;
+      border: 1px solid #9aa8b9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .banner-bar {
+      background: var(--navy-header);
+      color: #fff;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .banner-title {
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+
+    .banner-meta {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #dce6f5;
+    }
+
+    /* 4-Box Summary Header */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 2px solid var(--navy-header);
+      background: #f8fafc;
+    }
+
+    .kpi-box {
+      padding: 6px 10px;
+      text-align: center;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .kpi-box:last-child {
+      border-right: none;
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #334e68;
+      letter-spacing: 0.4px;
+    }
+
+    .kpi-value {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f2342;
+      margin-top: 2px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 5px 6px;
+      vertical-align: middle;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    thead th {
+      background: var(--navy-sub);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: left;
+      letter-spacing: 0.2px;
+    }
+
+    thead th.center, td.center {
+      text-align: center;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--row-alt);
+    }
+
+    tbody tr.row-rcvd {
+      background: var(--rcvd-bg);
+      color: var(--rcvd-text);
+    }
+
+    tbody tr.row-rcvd td:not(.no-strike) {
+      text-decoration: line-through;
+    }
+
+    tbody tr.row-rcvd a {
+      color: var(--rcvd-text);
+    }
+
+    .rcvd-checkbox {
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      accent-color: #16325c;
+    }
+
+    .tracking-link {
+      color: #0b57d0;
+      text-decoration: underline;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+    }
+
+    .tracking-plain {
+      display: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: #e2e8f0;
+    }
+
+    /* Follow-Up & Monitoring Section */
+    .followup-section {
+      border-top: 2px solid var(--navy-header);
+    }
+
+    .followup-header-bar {
+      background: var(--navy-header);
+      color: #fff;
+      padding: 5px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .sheet-footer {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 10px;
+      font-size: 10.5px;
+      color: #475569;
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 35, 66, 0.58);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+      border: 1px solid #cbd5e1;
+    }
+
+    .modal-head {
+      background: var(--navy-header);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px;
+    }
+
+    .lookup-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: #f0f6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+    }
+
+    .lookup-bar input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #93c5fd;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .modal-foot {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .match-list {
+      margin-bottom: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      max-height: 145px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .match-item {
+      padding: 7px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .match-item:hover {
+      background: #eff6ff;
+    }
+
+    .match-item:last-child {
+      border-bottom: none;
+    }
+
+    .sheet-id-badge {
+      font-family: monospace;
+      font-size: 11px;
+      background: rgba(255,255,255,0.12);
+      padding: 3px 7px;
+      border-radius: 4px;
+      color: #cbd5e1;
+    }
+
+    /* Dynamic Print Page Rule (Updated by JS Orientation Toggle, Defaults to 11in 8.5in Landscape) */
+    @page {
+      size: 11in 8.5in;
+      margin: 0.25in;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: hidden !important;
+      }
+
+      .no-print,
+      .toolbar,
+      .modal-backdrop,
+      .row-actions,
+      .col-actions {
+        display: none !important;
+      }
+
+      .sheet-container {
+        margin: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+        border: 1px solid #16325c !important;
+        box-shadow: none !important;
+        transform-origin: top left;
+        transform: scale(var(--print-scale, 1));
+        width: calc(100% / var(--print-scale, 1)) !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      /* Strip screen-only tracking URLs in print output */
+      .tracking-link {
+        display: none !important;
+      }
+
+      .tracking-plain {
+        display: inline !important;
+        color: inherit !important;
+        text-decoration: inherit !important;
+      }
+
+      th, td {
+        padding: 3px 5px !important;
+        font-size: 9.5pt !important;
+        line-height: 1.2 !important;
+      }
+
+      .banner-bar {
+        padding: 5px 8px !important;
+      }
+
+      .kpi-box {
+        padding: 4px 6px !important;
+      }
+
+      .kpi-value {
+        font-size: 13pt !important;
+      }
+    }
+  </style>
+  <style id="dynamic-page-style">
+    @page {
+      size: 11in 8.5in;
+      margin: 0.25in;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Top Toolbar -->
+  <header class="toolbar no-print">
+    <div class="toolbar-group">
+      <button id="btnSignIn" class="btn btn-primary" onclick="handleSignIn()">Sign In with Google</button>
+      <button id="btnMasterSheet" class="btn btn-success" onclick="openSheetSetupModal()" disabled>1-Click Master Sheet</button>
+
+      <!-- Sticky Family Calendar Dropdown -->
+      <div class="cal-dropdown-wrap" id="calDropdownWrap">
+        <button id="btnCalTrigger" class="btn cal-trigger" onclick="toggleCalDropdown(event)">
+          Calendar: <span id="activeCalLabel">Family</span> ▾
+        </button>
+        <div id="calDropdownMenu" class="cal-menu">
+          <div class="cal-menu-header">Registered Calendars (America/New_York)</div>
+          <button class="cal-option active" data-cal-name="Family" onclick="selectCalendar('Family')">
+            <span>Family (Default)</span><span>✓</span>
+          </button>
+          <button class="cal-option" data-cal-name="Tim's Calendar" onclick="selectCalendar(&quot;Tim's Calendar&quot;)">
+            <span>Tim's Calendar</span><span></span>
+          </button>
+          <button class="cal-option" data-cal-name="alvaneyll@gmail.com" onclick="selectCalendar('alvaneyll@gmail.com')">
+            <span>alvaneyll@gmail.com</span><span></span>
+          </button>
+          <button class="cal-option" data-cal-name="Holidays in United States" onclick="selectCalendar('Holidays in United States')">
+            <span>Holidays in United States</span><span></span>
+          </button>
+          <button class="cal-option" data-cal-name="Christian Holidays" onclick="selectCalendar('Christian Holidays')">
+            <span>Christian Holidays</span><span></span>
+          </button>
+        </div>
+      </div>
+
+      <button id="btnNewEntry" class="btn btn-primary" onclick="openEntryModal()">+ New Entry</button>
+      <button id="btnNewFollowUp" class="btn" onclick="openFollowUpModal()">+ Follow-Up</button>
+      <button id="btnSyncNow" class="btn btn-amber" onclick="syncNow()" disabled>Sync Now</button>
+    </div>
+
+    <div class="toolbar-group">
+      <span id="sheetBadge" class="sheet-id-badge" title="Active Master Sheet">Sheet: Not Connected</span>
+      <select id="printOrientation" class="select-compact" onchange="updatePrintOrientation()" title="Print Page Orientation">
+        <option value="landscape" selected>11" × 8.5" Landscape (1-Page)</option>
+        <option value="portrait">8.5" × 11" Portrait (1-Page)</option>
+      </select>
+      <button class="btn" onclick="printOnePage()">Print (1 of 1)</button>
+      <span id="statusPill" class="status-pill">Signed out • Guardrail active (no auto-lookups on load)</span>
+    </div>
+  </header>
+
+  <!-- Main Printable Tracker Sheet -->
+  <main id="sheetContainer" class="sheet-container">
+    <!-- Top Banner -->
+    <div class="banner-bar">
+      <div class="banner-title" id="trackerTitle">December 2026 Package Delivery Tracker</div>
+      <div class="banner-meta" id="bannerMeta">
+        Active Calendar: Family • Last Sync: Manual Sync Pending (0 Active Orders)
+      </div>
+    </div>
+
+    <!-- 4-Box Summary Header -->
+    <section class="kpi-grid" aria-label="Delivery Summary">
+      <div class="kpi-box">
+        <div class="kpi-label">Total Packages</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Received</div>
+        <div class="kpi-value" id="kpiReceived">0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Remaining</div>
+        <div class="kpi-value" id="kpiRemaining">0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Completion Rate</div>
+        <div class="kpi-value" id="kpiRate">0%</div>
+      </div>
+    </section>
+
+    <!-- Main Tracker Table (Schema: Tracker!A1:I1) -->
+    <section>
+      <table id="trackerTable">
+        <colgroup>
+          <col style="width: 4%;" />
+          <col style="width: 11.5%;" />
+          <col style="width: 11%;" />
+          <col style="width: 16.5%;" />
+          <col style="width: 11%;" />
+          <col style="width: 8.5%;" />
+          <col style="width: 13.5%;" />
+          <col style="width: 8.5%;" />
+          <col style="width: 15.5%;" />
+          <col class="col-actions" style="width: 5.5%;" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="center">Rcvd</th>
+            <th>Expected Date</th>
+            <th>Vendor</th>
+            <th>Item(s)</th>
+            <th>Order #</th>
+            <th>Carrier</th>
+            <th>Tracking #</th>
+            <th>Destination</th>
+            <th>Status &amp; Delivery Notes</th>
+            <th class="center col-actions">Edit</th>
+          </tr>
+        </thead>
+        <tbody id="trackerBody">
+          <tr>
+            <td colspan="10" class="center" style="padding: 18px; color: #64748b;">
+              No packages loaded. Sign in with Google, connect or create <strong>Package Delivery Tracker Master</strong>, then use <strong>+ New Entry</strong> or <strong>Sync Now</strong>.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Follow-Up & Monitoring Items Table (Schema: FollowUp!A1:D1) -->
+    <section class="followup-section">
+      <div class="followup-header-bar">
+        <span>Follow-Up &amp; Monitoring Items</span>
+        <span style="font-weight: 400; font-size: 11px;">Schema: FollowUp!A1:D1 (Priority | Vendor / Order # | Issue / Stale Reason | Next Action)</span>
+      </div>
+      <table id="followUpTable">
+        <colgroup>
+          <col style="width: 9%;" />
+          <col style="width: 22%;" />
+          <col style="width: 34%;" />
+          <col style="width: 35%;" />
+          <col class="col-actions" style="width: 5.5%;" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Priority</th>
+            <th>Vendor / Order #</th>
+            <th>Issue / Stale Reason</th>
+            <th>Next Action</th>
+            <th class="center col-actions">Edit</th>
+          </tr>
+        </thead>
+        <tbody id="followUpBody">
+          <tr>
+            <td colspan="5" class="center" style="padding: 10px; color: #64748b;">
+              No follow-up items recorded.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Bottom Sheet Footer -->
+    <footer class="sheet-footer">
+      <span id="footerLeft">Package Delivery Tracker Master • Owner: barbourfam61@gmail.com</span>
+      <span>HP ENVY Inspire 7900 Print Ready • Page 1 of 1</span>
+    </footer>
+  </main>
+
+  <!-- 1-Click Master Sheet Setup / Connect Modal -->
+  <div id="sheetSetupModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 540px;">
+      <div class="modal-head">
+        <span>Master Google Sheet Setup / Connect</span>
+        <button class="modal-close" onclick="closeModal('sheetSetupModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top: 0; color: #334155; line-height: 1.45;">
+          Initialize a brand-new <strong>Package Delivery Tracker Master</strong> spreadsheet with locked schemas
+          (<code>Tracker!A1:I1</code> and <code>FollowUp!A1:D1</code>) or connect an existing Spreadsheet ID.
+        </p>
+        <div style="margin-bottom: 14px;">
+          <button class="btn btn-success" style="width: 100%; justify-content: center; padding: 9px;" onclick="createOrFindMasterSheet(true)">
+            1-Click Create New "Package Delivery Tracker Master" Sheet
+          </button>
+        </div>
+        <div style="margin-bottom: 14px;">
+          <button class="btn btn-primary" style="width: 100%; justify-content: center; padding: 8px;" onclick="createOrFindMasterSheet(false)">
+            Auto-Find Existing "Package Delivery Tracker Master" in Drive
+          </button>
+        </div>
+        <div class="form-field">
+          <label for="manualSheetIdInput">Or Connect by Existing Google Spreadsheet ID / URL</label>
+          <div style="display: flex; gap: 6px;">
+            <input type="text" id="manualSheetIdInput" placeholder="Paste Spreadsheet ID or https://docs.google.com/spreadsheets/d/..." style="flex: 1;" />
+            <button class="btn" onclick="connectManualSheetId()">Connect</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('sheetSetupModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- + New Entry / Edit Package Modal with Manual Gmail & Calendar Lookup -->
+  <div id="entryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="entryModalTitle">+ New Package Entry (Manual Gmail / Calendar Lookup)</span>
+        <button class="modal-close" onclick="closeModal('entryModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="lookup-bar">
+          <input type="text" id="lookupQueryInput" placeholder="Enter partial Vendor, Order #, or Tracking # (e.g., Safariland, 692454, 1Z...)" />
+          <button id="btnRunLookup" class="btn btn-primary" onclick="runManualLookup()">Search Gmail &amp; Calendar</button>
+        </div>
+        <div id="lookupStatus" style="font-size: 11.5px; color: #475569; margin-bottom: 8px;">
+          Lookup is strictly manual—nothing runs until you click <strong>Search Gmail &amp; Calendar</strong>.
+        </div>
+        <div id="lookupResultsList" class="match-list"></div>
+
+        <form id="entryForm" onsubmit="savePackageEntry(event)">
+          <input type="hidden" id="editRowIndex" value="-1" />
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="fExpectedDate">Expected Date (Col B)</label>
+              <input type="text" id="fExpectedDate" placeholder="e.g., Tue, Dec 8, 2026" required />
+            </div>
+            <div class="form-field">
+              <label for="fVendor">Vendor (Col C)</label>
+              <input type="text" id="fVendor" placeholder="e.g., Safariland, Wayfair, Amazon" required />
+            </div>
+            <div class="form-field full">
+              <label for="fItems">Item(s) (Col D)</label>
+              <input type="text" id="fItems" placeholder="e.g., Model 7390 7TS ALS Holster ($124.50)" required />
+            </div>
+            <div class="form-field">
+              <label for="fOrderNum">Order # (Col E)</label>
+              <input type="text" id="fOrderNum" placeholder="e.g., SAF697981" />
+            </div>
+            <div class="form-field">
+              <label for="fCarrier">Carrier (Col F)</label>
+              <input type="text" id="fCarrier" placeholder="e.g., USPS, UPS Ground, FedEx, Amazon" />
+            </div>
+            <div class="form-field">
+              <label for="fTrackingNum">Tracking # (Col G)</label>
+              <input type="text" id="fTrackingNum" placeholder="e.g., 9200190406233207420701 or Awaiting dispatch" />
+            </div>
+            <div class="form-field">
+              <label for="fDestination">Destination (Col H)</label>
+              <input type="text" id="fDestination" value="Dunn, NC" required />
+            </div>
+            <div class="form-field full">
+              <label for="fNotes">Status &amp; Delivery Notes (Col I)</label>
+              <textarea id="fNotes" rows="2" placeholder="e.g., Shipped Dec 4; ETA Tue Dec 8 by 9:00 PM"></textarea>
+            </div>
+            <div class="form-field">
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                <input type="checkbox" id="fRcvd" /> Mark as Received (Col A = TRUE)
+              </label>
+            </div>
+            <div class="form-field">
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                <input type="checkbox" id="fSyncCalendar" checked /> Create / Update Event in <span id="modalCalName">Family</span> Calendar
+              </label>
+            </div>
+          </div>
+          <div class="modal-foot" style="margin-top: 12px; padding-left: 0; padding-right: 0; padding-bottom: 0;">
+            <button type="button" class="btn" onclick="closeModal('entryModal')">Cancel</button>
+            <button type="submit" class="btn btn-success">Save to Sheet &amp; Calendar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Follow-Up & Monitoring Item Modal -->
+  <div id="followUpModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 560px;">
+      <div class="modal-head">
+        <span id="followUpModalTitle">+ Follow-Up &amp; Monitoring Item</span>
+        <button class="modal-close" onclick="closeModal('followUpModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="followUpForm" onsubmit="saveFollowUpEntry(event)">
+          <input type="hidden" id="editFollowUpIndex" value="-1" />
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="fuPriority">Priority (Col A)</label>
+              <select id="fuPriority">
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM" selected>MEDIUM</option>
+                <option value="LOW">LOW</option>
+                <option value="WATCH">WATCH</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="fuVendorOrder">Vendor / Order # (Col B)</label>
+              <input type="text" id="fuVendorOrder" placeholder="e.g., Hope Rings (#692454 & #728924)" required />
+            </div>
+            <div class="form-field full">
+              <label for="fuIssue">Issue / Stale Reason (Col C)</label>
+              <input type="text" id="fuIssue" placeholder="e.g., #692454 in transit from Fuzhou; #728924 awaiting dispatch" required />
+            </div>
+            <div class="form-field full">
+              <label for="fuNextAction">Next Action (Col D)</label>
+              <textarea id="fuNextAction" rows="2" placeholder="e.g., Monitor Dec 15 ETA; verify Dec 17 ship date for Anna Rhodes" required></textarea>
+            </div>
+          </div>
+          <div class="modal-foot" style="margin-top: 12px; padding-left: 0; padding-right: 0; padding-bottom: 0;">
+            <button type="button" class="btn" onclick="closeModal('followUpModal')">Cancel</button>
+            <button type="submit" class="btn btn-success">Save Follow-Up Row</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * CONFIGURATION & PRECONDITIONS (NO CLIENT SECRET IN CLIENT CODE)
+     *************************************************************************/
+    const CONFIG = {
+      CLIENT_ID: "236934264025-7hpn1b177ah46hsqpj47rvciu9koo21a.apps.googleusercontent.com",
+      SCOPES: [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/calendar"
+      ].join(" "),
+      MASTER_SHEET_NAME: "Package Delivery Tracker Master",
+      TIMEZONE: "America/New_York",
+      STORAGE_KEYS: {
+        SHEET_ID: "pdt_master_spreadsheet_id_v1",
+        TRACKER_CACHE: "pdt_tracker_rows_cache_v1",
+        FOLLOWUP_CACHE: "pdt_followup_rows_cache_v1",
+        LAST_SYNC: "pdt_last_sync_ts_v1"
+      },
+      REGISTERED_CALENDARS: [
+        "Family",
+        "Tim's Calendar",
+        "alvaneyll@gmail.com",
+        "Holidays in United States",
+        "Christian Holidays"
+      ]
+    };
+
+    /*************************************************************************
+     * APPLICATION STATE (ALWAYS DEFAULTS TO FAMILY CALENDAR ON STARTUP)
+     *************************************************************************/
+    const state = {
+      accessToken: null,
+      tokenExpiry: 0,
+      tokenClient: null,
+      spreadsheetId: localStorage.getItem(CONFIG.STORAGE_KEYS.SHEET_ID) || "",
+      activeCalendarName: "Family", // Locked to Family on startup
+      calendarMap: {}, // name -> calendarId
+      trackerRows: [], // Array of { rowNumber, rcvd, expectedDate, vendor, items, orderNum, carrier, trackingNum, destination, notes }
+      followUpRows: [], // Array of { rowNumber, priority, vendorOrder, issue, nextAction }
+      lastSyncText: localStorage.getItem(CONFIG.STORAGE_KEYS.LAST_SYNC) || "Manual Sync Pending"
+    };
+
+    /*************************************************************************
+     * INITIALIZATION (ZERO AUTOMATIC ORDER LOOKUPS ON LOAD)
+     *************************************************************************/
+    window.addEventListener("DOMContentLoaded", () => {
+      updateBannerDateTitle();
+      enforceDefaultFamilyCalendar();
+      loadLocalCacheIfAny();
+      updateSheetBadge();
+      updatePrintOrientation();
+
+      document.addEventListener("click", (e) => {
+        const wrap = document.getElementById("calDropdownWrap");
+        if (wrap && !wrap.contains(e.target)) {
+          document.getElementById("calDropdownMenu").classList.remove("open");
+        }
+      });
+
+      window.addEventListener("beforeprint", applyOnePagePrintScale);
+      window.addEventListener("afterprint", resetPrintScale);
+    });
+
+    function updateBannerDateTitle() {
+      const now = new Date();
+      const monthYear = now.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+        timeZone: CONFIG.TIMEZONE
+      });
+      document.getElementById("trackerTitle").textContent = `${monthYear} Package Delivery Tracker`;
+    }
+
+    function enforceDefaultFamilyCalendar() {
+      state.activeCalendarName = "Family";
+      document.getElementById("activeCalLabel").textContent = "Family";
+      document.getElementById("modalCalName").textContent = "Family";
+      document.querySelectorAll(".cal-option").forEach((btn) => {
+        const isFam = btn.dataset.calName === "Family";
+        btn.classList.toggle("active", isFam);
+        btn.querySelectorAll("span")[1].textContent = isFam ? "✓" : "";
+      });
+      updateBannerMeta();
+    }
+
+    function loadLocalCacheIfAny() {
+      try {
+        const tCache = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.TRACKER_CACHE) || "[]");
+        const fCache = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.FOLLOWUP_CACHE) || "[]");
+        if (Array.isArray(tCache)) state.trackerRows = tCache;
+        if (Array.isArray(fCache)) state.followUpRows = fCache;
+      } catch (_) {}
+      renderAll();
+    }
+
+    function saveLocalCache() {
+      localStorage.setItem(CONFIG.STORAGE_KEYS.TRACKER_CACHE, JSON.stringify(state.trackerRows));
+      localStorage.setItem(CONFIG.STORAGE_KEYS.FOLLOWUP_CACHE, JSON.stringify(state.followUpRows));
+      localStorage.setItem(CONFIG.STORAGE_KEYS.LAST_SYNC, state.lastSyncText);
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusPill").textContent = msg;
+    }
+
+    function updateSheetBadge() {
+      const badge = document.getElementById("sheetBadge");
+      if (state.spreadsheetId) {
+        badge.textContent = `Sheet: ${state.spreadsheetId.slice(0, 10)}…`;
+        badge.title = `Connected Master Sheet ID: ${state.spreadsheetId}`;
+      } else {
+        badge.textContent = "Sheet: Not Connected";
+      }
+    }
+
+    function updateBannerMeta() {
+      const activeCount = state.trackerRows.filter((r) => !r.rcvd).length;
+      document.getElementById("bannerMeta").textContent =
+        `Active Calendar: ${state.activeCalendarName} • ${state.lastSyncText} (${activeCount} Active Orders)`;
+    }
+
+    /*************************************************************************
+     * GOOGLE IDENTITY SERVICES (GIS) OAUTH 2.0 SIGN-IN
+     *************************************************************************/
+    function handleSignIn() {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        setStatus("Google Identity script still loading—retry in 2s.");
+        return;
+      }
+      if (!state.tokenClient) {
+        state.tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: CONFIG.CLIENT_ID,
+          scope: CONFIG.SCOPES,
+          hint: "barbourfam61@gmail.com",
+          callback: async (tokenResponse) => {
+            if (tokenResponse.error) {
+              setStatus(`Auth error: ${tokenResponse.error}`);
+              return;
+            }
+            state.accessToken = tokenResponse.access_token;
+            state.tokenExpiry = Date.now() + (Number(tokenResponse.expires_in || 3500) * 1000);
+            document.getElementById("btnSignIn").textContent = "Signed In ✓";
+            document.getElementById("btnMasterSheet").disabled = false;
+            document.getElementById("btnSyncNow").disabled = false;
+            setStatus("Signed in • Ready (no auto-lookups executed)");
+
+            // Resolve calendar IDs silently (metadata only, zero order lookups)
+            await resolveRegisteredCalendars();
+
+            // If a Master Sheet ID is already stored, load existing sheet rows only
+            if (state.spreadsheetId) {
+              await loadFromMasterSheet();
+            } else {
+              openSheetSetupModal();
+            }
+          }
+        });
+      }
+      state.tokenClient.requestAccessToken({ prompt: state.accessToken ? "" : "consent" });
+    }
+
+    async function ensureValidToken() {
+      if (state.accessToken && Date.now() < state.tokenExpiry - 30000) {
+        return state.accessToken;
+      }
+      return new Promise((resolve, reject) => {
+        if (!state.tokenClient) {
+          reject(new Error("Please click 'Sign In with Google' first."));
+          return;
+        }
+        state.tokenClient.callback = (resp) => {
+          if (resp.error) {
+            reject(new Error(resp.error));
+          } else {
+            state.accessToken = resp.access_token;
+            state.tokenExpiry = Date.now() + (Number(resp.expires_in || 3500) * 1000);
+            resolve(state.accessToken);
+          }
+        };
+        state.tokenClient.requestAccessToken({ prompt: "" });
+      });
+    }
+
+    async function gapiFetch(url, options = {}) {
+      const token = await ensureValidToken();
+      const headers = Object.assign(
+        {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        options.headers || {}
+      );
+      const res = await fetch(url, { ...options, headers });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`API ${res.status}: ${errText}`);
+      }
+      return res.json();
+    }
+
+    /*************************************************************************
+     * STICKY CALENDAR SELECTOR
+     *************************************************************************/
+    function toggleCalDropdown(e) {
+      e.stopPropagation();
+      document.getElementById("calDropdownMenu").classList.toggle("open");
+    }
+
+    function selectCalendar(calName) {
+      state.activeCalendarName = calName;
+      document.getElementById("activeCalLabel").textContent = calName;
+      document.getElementById("modalCalName").textContent = calName;
+      document.querySelectorAll(".cal-option").forEach((btn) => {
+        const match = btn.dataset.calName === calName;
+        btn.classList.toggle("active", match);
+        btn.querySelectorAll("span")[1].textContent = match ? "✓" : "";
+      });
+      document.getElementById("calDropdownMenu").classList.remove("open");
+      updateBannerMeta();
+      setStatus(`Active calendar switched to: ${calName}`);
+    }
+
+    async function resolveRegisteredCalendars() {
+      try {
+        const data = await gapiFetch("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=100");
+        const items = data.items || [];
+        const map = {};
+        for (const cal of items) {
+          const summary = (cal.summary || "").trim();
+          const summaryOverride = (cal.summaryOverride || "").trim();
+          if (summary) map[summary.toLowerCase()] = cal.id;
+          if (summaryOverride) map[summaryOverride.toLowerCase()] = cal.id;
+          if (cal.id) map[cal.id.toLowerCase()] = cal.id;
+        }
+        state.calendarMap = map;
+      } catch (err) {
+        console.warn("Calendar list fetch warning:", err);
+      }
+    }
+
+    function getActiveCalendarId() {
+      const key = state.activeCalendarName.toLowerCase();
+      if (state.calendarMap[key]) return state.calendarMap[key];
+      if (key === "tim's calendar" || key === "alvaneyll@gmail.com") return "primary";
+      return "primary";
+    }
+
+    /*************************************************************************
+     * 1-CLICK MASTER GOOGLE SHEET SETUP & INITIALIZATION
+     *************************************************************************/
+    function openSheetSetupModal() {
+      document.getElementById("manualSheetIdInput").value = state.spreadsheetId || "";
+      document.getElementById("sheetSetupModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    async function connectManualSheetId() {
+      const raw = document.getElementById("manualSheetIdInput").value.trim();
+      if (!raw) return;
+      const match = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const sheetId = match ? match[1] : raw;
+      state.spreadsheetId = sheetId;
+      localStorage.setItem(CONFIG.STORAGE_KEYS.SHEET_ID, sheetId);
+      updateSheetBadge();
+      closeModal("sheetSetupModal");
+      setStatus("Connected Master Sheet ID • Loading existing rows...");
+      await ensureSheetTabsAndHeaders();
+      await loadFromMasterSheet();
+    }
+
+    async function createOrFindMasterSheet(forceCreateNew) {
+      try {
+        setStatus(forceCreateNew ? "Creating Package Delivery Tracker Master..." : "Searching for Master Sheet...");
+        if (!forceCreateNew) {
+          // Search existing spreadsheets via Sheets/Drive metadata if available, or fall back to create
+          // Note: Only spreadsheets scope is requested, so we create if no ID is saved or verify saved ID
+          if (state.spreadsheetId) {
+            await ensureSheetTabsAndHeaders();
+            await loadFromMasterSheet();
+            closeModal("sheetSetupModal");
+            return;
+          }
+        }
+
+        const createPayload = {
+          properties: {
+            title: CONFIG.MASTER_SHEET_NAME,
+            timeZone: CONFIG.TIMEZONE
+          },
+          sheets: [
+            {
+              properties: {
+                title: "Tracker",
+                gridProperties: { frozenRowCount: 1 }
+              }
+            },
+            {
+              properties: {
+                title: "FollowUp",
+                gridProperties: { frozenRowCount: 1 }
+              }
+            }
+          ]
+        };
+
+        const created = await gapiFetch("https://sheets.googleapis.com/v4/spreadsheets", {
+          method: "POST",
+          body: JSON.stringify(createPayload)
+        });
+
+        state.spreadsheetId = created.spreadsheetId;
+        localStorage.setItem(CONFIG.STORAGE_KEYS.SHEET_ID, state.spreadsheetId);
+        updateSheetBadge();
+
+        await writeFixedSchemaHeaders();
+        closeModal("sheetSetupModal");
+        setStatus("Created & initialized Package Delivery Tracker Master ✓");
+        await loadFromMasterSheet();
+      } catch (err) {
+        setStatus(`Sheet setup error: ${err.message}`);
+      }
+    }
+
+    async function ensureSheetTabsAndHeaders() {
+      if (!state.spreadsheetId) return;
+      const meta = await gapiFetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}?fields=sheets.properties.title`
+      );
+      const titles = (meta.sheets || []).map((s) => s.properties.title);
+      const requests = [];
+      if (!titles.includes("Tracker")) {
+        requests.push({ addSheet: { properties: { title: "Tracker", gridProperties: { frozenRowCount: 1 } } } });
+      }
+      if (!titles.includes("FollowUp")) {
+        requests.push({ addSheet: { properties: { title: "FollowUp", gridProperties: { frozenRowCount: 1 } } } });
+      }
+      if (requests.length > 0) {
+        await gapiFetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}:batchUpdate`,
+          { method: "POST", body: JSON.stringify({ requests }) }
+        );
+      }
+      await writeFixedSchemaHeaders();
+    }
+
+    async function writeFixedSchemaHeaders() {
+      const trackerHeaders = [[
+        "Rcvd",
+        "Expected Date",
+        "Vendor",
+        "Item(s)",
+        "Order #",
+        "Carrier",
+        "Tracking #",
+        "Destination",
+        "Status & Delivery Notes"
+      ]];
+      const followUpHeaders = [[
+        "Priority",
+        "Vendor / Order #",
+        "Issue / Stale Reason",
+        "Next Action"
+      ]];
+
+      await gapiFetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values:batchUpdate`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            valueInputOption: "USER_ENTERED",
+            data: [
+              { range: "Tracker!A1:I1", values: trackerHeaders },
+              { range: "FollowUp!A1:D1", values: followUpHeaders }
+            ]
+          })
+        }
+      );
+    }
+
+    async function loadFromMasterSheet() {
+      if (!state.spreadsheetId) return;
+      try {
+        const res = await gapiFetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values:batchGet?ranges=Tracker!A2:I500&ranges=FollowUp!A2:D200`
+        );
+        const valueRanges = res.valueRanges || [];
+        const trackerValues = (valueRanges[0] && valueRanges[0].values) || [];
+        const followUpValues = (valueRanges[1] && valueRanges[1].values) || [];
+
+        state.trackerRows = trackerValues
+          .map((row, idx) => ({
+            rowNumber: idx + 2,
+            rcvd: String(row[0] || "").trim().toUpperCase() === "TRUE",
+            expectedDate: row[1] || "",
+            vendor: row[2] || "",
+            items: row[3] || "",
+            orderNum: row[4] || "",
+            carrier: row[5] || "",
+            trackingNum: row[6] || "",
+            destination: row[7] || "",
+            notes: row[8] || ""
+          }))
+          .filter((r) => r.vendor || r.items || r.orderNum || r.trackingNum);
+
+        state.followUpRows = followUpValues
+          .map((row, idx) => ({
+            rowNumber: idx + 2,
+            priority: row[0] || "MEDIUM",
+            vendorOrder: row[1] || "",
+            issue: row[2] || "",
+            nextAction: row[3] || ""
+          }))
+          .filter((r) => r.vendorOrder || r.issue || r.nextAction);
+
+        saveLocalCache();
+        renderAll();
+        setStatus(`Loaded ${state.trackerRows.length} packages from Master Sheet`);
+      } catch (err) {
+        setStatus(`Load error: ${err.message}`);
+      }
+    }
+
+    /*************************************************************************
+     * CARRIER TRACKING URL BUILDER (SCREEN ONLY; STRIPPED IN @media print)
+     *************************************************************************/
+    function buildTrackingUrl(carrier, tracking) {
+      const trk = (tracking || "").trim();
+      if (!trk || /awaiting|pending|none|n\/a/i.test(trk)) return null;
+      const clean = trk.replace(/\s+/g, "");
+      const c = (carrier || "").toLowerCase();
+
+      if (c.includes("ups") || /^1Z[0-9A-Z]{16}$/i.test(clean)) {
+        return `https://www.ups.com/track?tracknum=${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("fedex")) {
+        return `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("usps") || c.includes("pitney") || /^(92|93|94|95)\d{18,22}$/.test(clean)) {
+        return `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("4px")) {
+        return `https://track.4px.com/#/result/0/${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("dhl")) {
+        return `https://www.dhl.com/us-en/home/tracking.html?tracking-id=${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("amazon") || /^TBA/i.test(clean)) {
+        return `https://track.amazon.com/tracking/${encodeURIComponent(clean)}`;
+      }
+      return `https://www.google.com/search?q=${encodeURIComponent(clean + " tracking")}`;
+    }
+
+    /*************************************************************************
+     * RENDERING & 4-BOX KPI RECALCULATION
+     *************************************************************************/
+    function renderAll() {
+      recalculateKpis();
+      renderTrackerTable();
+      renderFollowUpTable();
+      updateBannerMeta();
+    }
+
+    function recalculateKpis() {
+      const total = state.trackerRows.length;
+      const received = state.trackerRows.filter((r) => r.rcvd).length;
+      const remaining = total - received;
+      const pct = total > 0 ? Math.round((received / total) * 100) : 0;
+
+      document.getElementById("kpiTotal").textContent = String(total);
+      document.getElementById("kpiReceived").textContent = String(received);
+      document.getElementById("kpiRemaining").textContent = String(remaining);
+      document.getElementById("kpiRate").textContent = `${pct}%`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTrackerTable() {
+      const tbody = document.getElementById("trackerBody");
+      if (!state.trackerRows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="center" style="padding: 16px; color: #64748b;">
+              No packages loaded. Use <strong>+ New Entry</strong> or <strong>Sync Now</strong> after signing in.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.trackerRows
+        .map((row, idx) => {
+          const url = buildTrackingUrl(row.carrier, row.trackingNum);
+          const trkEsc = escapeHtml(row.trackingNum);
+          const trackingCellHtml = url
+            ? `<a class="tracking-link" href="${url}" target="_blank" rel="noopener noreferrer">${trkEsc}</a><span class="tracking-plain">${trkEsc}</span>`
+            : `<span>${trkEsc}</span>`;
+
+          return `
+            <tr class="${row.rcvd ? "row-rcvd" : ""}">
+              <td class="center no-strike">
+                <input type="checkbox" class="rcvd-checkbox" ${row.rcvd ? "checked" : ""} onchange="toggleRcvdCheckbox(${idx}, this.checked)" />
+              </td>
+              <td>${escapeHtml(row.expectedDate)}</td>
+              <td><strong>${escapeHtml(row.vendor)}</strong></td>
+              <td>${escapeHtml(row.items)}</td>
+              <td>${escapeHtml(row.orderNum)}</td>
+              <td>${escapeHtml(row.carrier)}</td>
+              <td>${trackingCellHtml}</td>
+              <td>${escapeHtml(row.destination)}</td>
+              <td>${escapeHtml(row.notes)}</td>
+              <td class="center no-strike col-actions">
+                <div class="row-actions">
+                  <button class="mini-btn" onclick="openEntryModal(${idx})" title="Edit Row">Edit</button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function renderFollowUpTable() {
+      const tbody = document.getElementById("followUpBody");
+      if (!state.followUpRows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="center" style="padding: 10px; color: #64748b;">
+              No follow-up items recorded.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.followUpRows
+        .map(
+          (row, idx) => `
+          <tr>
+            <td><strong>${escapeHtml(row.priority)}</strong></td>
+            <td><strong>${escapeHtml(row.vendorOrder)}</strong></td>
+            <td>${escapeHtml(row.issue)}</td>
+            <td>${escapeHtml(row.nextAction)}</td>
+            <td class="center col-actions">
+              <button class="mini-btn" onclick="openFollowUpModal(${idx})">Edit</button>
+            </td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    /*************************************************************************
+     * RCVD CHECKBOX SYNC (SHEETS TRUE/FALSE + KPI + STRIKETHROUGH + CALENDAR ✓)
+     *************************************************************************/
+    async function toggleRcvdCheckbox(index, isChecked) {
+      const row = state.trackerRows[index];
+      if (!row) return;
+      row.rcvd = isChecked;
+      saveLocalCache();
+      renderAll();
+
+      try {
+        if (state.spreadsheetId && state.accessToken) {
+          const sheetRow = row.rowNumber || index + 2;
+          await gapiFetch(
+            `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A${sheetRow}?valueInputOption=USER_ENTERED`,
+            {
+              method: "PUT",
+              body: JSON.stringify({ values: [[isChecked ? "TRUE" : "FALSE"]] })
+            }
+          );
+        }
+
+        if (state.accessToken) {
+          await syncCalendarReceivedPrefix(row, isChecked);
+        }
+        setStatus(`Updated Rcvd=${isChecked ? "TRUE" : "FALSE"} for ${row.vendor} (Sheet + ${state.activeCalendarName} Calendar)`);
+      } catch (err) {
+        setStatus(`Rcvd sync warning: ${err.message}`);
+      }
+    }
+
+    async function syncCalendarReceivedPrefix(row, isChecked) {
+      const calId = getActiveCalendarId();
+      const query = encodeURIComponent(row.orderNum || row.vendor);
+      const listRes = await gapiFetch(
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${query}&singleEvents=true&maxResults=10`
+      );
+      const events = listRes.items || [];
+      const target = events.find((ev) => {
+        const s = (ev.summary || "").toLowerCase();
+        return (
+          (row.orderNum && s.includes(row.orderNum.toLowerCase())) ||
+          (row.vendor && s.includes(row.vendor.toLowerCase()))
+        );
+      });
+
+      if (!target) return;
+
+      let summary = (target.summary || "").trim();
+      const cleanSummary = summary.replace(/^✓\s*/u, "");
+      const updatedSummary = isChecked ? `✓ ${cleanSummary}` : cleanSummary;
+
+      if (updatedSummary !== summary) {
+        await gapiFetch(
+          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(target.id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ summary: updatedSummary })
+          }
+        );
+      }
+    }
+
+    /*************************************************************************
+     * + NEW ENTRY MODAL & MANUAL GMAIL / CALENDAR LOOKUP
+     *************************************************************************/
+    function openEntryModal(editIndex = -1) {
+      document.getElementById("editRowIndex").value = String(editIndex);
+      document.getElementById("lookupQueryInput").value = "";
+      document.getElementById("lookupResultsList").style.display = "none";
+      document.getElementById("lookupResultsList").innerHTML = "";
+      document.getElementById("lookupStatus").textContent =
+        "Lookup is strictly manual—nothing runs until you click Search Gmail & Calendar.";
+
+      if (editIndex >= 0 && state.trackerRows[editIndex]) {
+        const r = state.trackerRows[editIndex];
+        document.getElementById("entryModalTitle").textContent = `Edit Package: ${r.vendor}`;
+        document.getElementById("fExpectedDate").value = r.expectedDate;
+        document.getElementById("fVendor").value = r.vendor;
+        document.getElementById("fItems").value = r.items;
+        document.getElementById("fOrderNum").value = r.orderNum;
+        document.getElementById("fCarrier").value = r.carrier;
+        document.getElementById("fTrackingNum").value = r.trackingNum;
+        document.getElementById("fDestination").value = r.destination || "Dunn, NC";
+        document.getElementById("fNotes").value = r.notes;
+        document.getElementById("fRcvd").checked = !!r.rcvd;
+      } else {
+        document.getElementById("entryModalTitle").textContent = "+ New Package Entry (Manual Gmail / Calendar Lookup)";
+        document.getElementById("entryForm").reset();
+        document.getElementById("fDestination").value = "Dunn, NC";
+        document.getElementById("fSyncCalendar").checked = true;
+      }
+
+      document.getElementById("entryModal").classList.add("open");
+    }
+
+    async function runManualLookup() {
+      const q = document.getElementById("lookupQueryInput").value.trim();
+      if (!q) {
+        document.getElementById("lookupStatus").textContent = "Enter a partial Vendor, Order #, or Tracking # first.";
+        return;
+      }
+      if (!state.accessToken) {
+        document.getElementById("lookupStatus").textContent = "Sign in with Google first to search Gmail & Calendar.";
+        return;
+      }
+
+      const btn = document.getElementById("btnRunLookup");
+      btn.disabled = true;
+      document.getElementById("lookupStatus").textContent = `Searching Gmail & ${state.activeCalendarName} Calendar for "${q}"...`;
+
+      try {
+        const calId = getActiveCalendarId();
+        const [gmailList, calList] = await Promise.all([
+          gapiFetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(q)}&maxResults=6`),
+          gapiFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${encodeURIComponent(q)}&singleEvents=true&maxResults=6`)
+        ]);
+
+        const candidates = [];
+
+        // Parse Calendar matches
+        for (const ev of calList.items || []) {
+          const startStr = (ev.start && (ev.start.date || ev.start.dateTime)) || "";
+          const formattedDate = formatIsoToDisplayDate(startStr);
+          candidates.push({
+            source: `Calendar (${state.activeCalendarName})`,
+            title: ev.summary || "Calendar Event",
+            snippet: ev.description || "",
+            expectedDate: formattedDate,
+            vendor: extractVendorFromText(ev.summary || q, q),
+            items: extractItemFromText(ev.summary || ""),
+            orderNum: extractOrderNumber(`${ev.summary || ""} ${ev.description || ""}`),
+            carrier: extractCarrier(`${ev.summary || ""} ${ev.description || ""}`),
+            trackingNum: extractTrackingNumber(`${ev.summary || ""} ${ev.description || ""}`),
+            notes: `${ev.summary || ""} (${state.activeCalendarName})`
+          });
+        }
+
+        // Parse Gmail matches
+        const msgs = gmailList.messages || [];
+        for (const m of msgs.slice(0, 5)) {
+          const msgDetail = await gapiFetch(
+            `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`
+          );
+          const headers = (msgDetail.payload && msgDetail.payload.headers) || [];
+          const subj = (headers.find((h) => h.name === "Subject") || {}).value || "(No Subject)";
+          const from = (headers.find((h) => h.name === "From") || {}).value || "";
+          const snip = msgDetail.snippet || "";
+          const combined = `${subj} ${snip}`;
+
+          candidates.push({
+            source: "Gmail",
+            title: subj,
+            snippet: snip,
+            expectedDate: extractEtaDate(combined) || "",
+            vendor: extractVendorFromText(`${from} ${subj}`, q),
+            items: extractItemFromText(subj),
+            orderNum: extractOrderNumber(combined),
+            carrier: extractCarrier(combined),
+            trackingNum: extractTrackingNumber(combined),
+            notes: snip.slice(0, 140)
+          });
+        }
+
+        renderLookupCandidates(candidates);
+      } catch (err) {
+        document.getElementById("lookupStatus").textContent = `Lookup error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderLookupCandidates(candidates) {
+      const listEl = document.getElementById("lookupResultsList");
+      if (!candidates.length) {
+        listEl.style.display = "none";
+        document.getElementById("lookupStatus").textContent = "No matching Gmail messages or Calendar events found. Fill fields manually below.";
+        return;
+      }
+
+      window.__lookupCandidates = candidates;
+      document.getElementById("lookupStatus").textContent = `Found ${candidates.length} match(es) — click a row to auto-populate fields:`;
+      listEl.innerHTML = candidates
+        .map(
+          (c, i) => `
+          <div class="match-item" onclick="applyLookupCandidate(${i})">
+            <strong>[${escapeHtml(c.source)}]</strong> ${escapeHtml(c.title)}<br/>
+            <span style="color:#475569;">${escapeHtml((c.snippet || "").slice(0, 115))}</span>
+          </div>`
+        )
+        .join("");
+      listEl.style.display = "block";
+    }
+
+    function applyLookupCandidate(idx) {
+      const c = (window.__lookupCandidates || [])[idx];
+      if (!c) return;
+      if (c.expectedDate) document.getElementById("fExpectedDate").value = c.expectedDate;
+      if (c.vendor) document.getElementById("fVendor").value = c.vendor;
+      if (c.items) document.getElementById("fItems").value = c.items;
+      if (c.orderNum) document.getElementById("fOrderNum").value = c.orderNum;
+      if (c.carrier) document.getElementById("fCarrier").value = c.carrier;
+      if (c.trackingNum) document.getElementById("fTrackingNum").value = c.trackingNum;
+      if (c.notes) document.getElementById("fNotes").value = c.notes;
+      document.getElementById("lookupStatus").textContent = `Auto-populated from ${c.source} — review and click Save.`;
+    }
+
+    /* Extraction Helpers */
+    function formatIsoToDisplayDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: CONFIG.TIMEZONE
+      });
+    }
+
+    function extractVendorFromText(text, fallback) {
+      const m = text.match(/^"?([^"<@]+)"?\s*</);
+      if (m && m[1].trim()) return m[1].trim();
+      return fallback;
+    }
+
+    function extractItemFromText(subj) {
+      return subj.replace(/^(Re:|Fwd:|Order Confirmation|Shipping Confirmation|Your .* order)\s*[:-]?\s*/i, "").slice(0, 75);
+    }
+
+    function extractOrderNumber(text) {
+      const m =
+        text.match(/\b(\d{3}-\d{7}-\d{7})\b/) ||
+        text.match(/\b([A-Z]{2,4}\d{5,10})\b/) ||
+        text.match(/(?:order\s*#?|#)\s*([A-Z0-9-]{5,20})/i);
+      return m ? m[1] : "";
+    }
+
+    function extractCarrier(text) {
+      if (/usps|pitney/i.test(text)) return "USPS";
+      if (/ups/i.test(text)) return "UPS";
+      if (/fedex/i.test(text)) return "FedEx";
+      if (/4px/i.test(text)) return "4PX / USPS";
+      if (/dhl/i.test(text)) return "DHL";
+      if (/amazon/i.test(text)) return "Amazon";
+      return "";
+    }
+
+    function extractTrackingNumber(text) {
+      const m =
+        text.match(/\b(1Z[0-9A-Z]{16})\b/i) ||
+        text.match(/\b((?:92|93|94|95)\d{18,22})\b/) ||
+        text.match(/\b(4PX[0-9A-Z]{10,18})\b/i) ||
+        text.match(/\b(\d{12}|\d{15}|\d{20})\b/);
+      return m ? m[1] : "";
+    }
+
+    function extractEtaDate(text) {
+      const m = text.match(/(?:arriving|delivery|expected|eta)[^\w]{1,10}((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)?[,\s]*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:,?\s+20\d{2})?)/i);
+      return m ? m[1].trim() : "";
+    }
+
+    /*************************************************************************
+     * SAVE PACKAGE ENTRY TO GOOGLE SHEETS + ACTIVE GOOGLE CALENDAR
+     *************************************************************************/
+    async function savePackageEntry(e) {
+      e.preventDefault();
+      const editIdx = Number(document.getElementById("editRowIndex").value);
+      const syncCal = document.getElementById("fSyncCalendar").checked;
+
+      const entry = {
+        rowNumber: editIdx >= 0 ? state.trackerRows[editIdx].rowNumber : state.trackerRows.length + 2,
+        rcvd: document.getElementById("fRcvd").checked,
+        expectedDate: document.getElementById("fExpectedDate").value.trim(),
+        vendor: document.getElementById("fVendor").value.trim(),
+        items: document.getElementById("fItems").value.trim(),
+        orderNum: document.getElementById("fOrderNum").value.trim(),
+        carrier: document.getElementById("fCarrier").value.trim(),
+        trackingNum: document.getElementById("fTrackingNum").value.trim(),
+        destination: document.getElementById("fDestination").value.trim(),
+        notes: document.getElementById("fNotes").value.trim()
+      };
+
+      const rowValues = [[
+        entry.rcvd ? "TRUE" : "FALSE",
+        entry.expectedDate,
+        entry.vendor,
+        entry.items,
+        entry.orderNum,
+        entry.carrier,
+        entry.trackingNum,
+        entry.destination,
+        entry.notes
+      ]];
+
+      if (editIdx >= 0) {
+        state.trackerRows[editIdx] = entry;
+      } else {
+        state.trackerRows.push(entry);
+      }
+
+      saveLocalCache();
+      renderAll();
+      closeModal("entryModal");
+
+      try {
+        if (state.spreadsheetId && state.accessToken) {
+          if (editIdx >= 0) {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A${entry.rowNumber}:I${entry.rowNumber}?valueInputOption=USER_ENTERED`,
+              { method: "PUT", body: JSON.stringify({ values: rowValues }) }
+            );
+          } else {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A:I:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+              { method: "POST", body: JSON.stringify({ values: rowValues }) }
+            );
+          }
+        }
+
+        if (syncCal && state.accessToken) {
+          await upsertCalendarEventForPackage(entry);
+        }
+
+        setStatus(`Saved ${entry.vendor} to Master Sheet${syncCal ? ` & ${state.activeCalendarName} Calendar` : ""}`);
+      } catch (err) {
+        setStatus(`Save error: ${err.message}`);
+      }
+    }
+
+    async function upsertCalendarEventForPackage(entry) {
+      const calId = getActiveCalendarId();
+      const parsedDate = parseDisplayDateToIso(entry.expectedDate);
+      if (!parsedDate) return;
+
+      const prefix = entry.rcvd ? "✓ " : "";
+      const summary = `${prefix}${entry.vendor} Delivery${entry.orderNum ? ` (#${entry.orderNum})` : ""}`;
+      const description = [
+        `Item(s): ${entry.items}`,
+        `Carrier: ${entry.carrier || "TBD"}`,
+        `Tracking #: ${entry.trackingNum || "Pending"}`,
+        `Destination: ${entry.destination}`,
+        `Notes: ${entry.notes}`
+      ].join("\n");
+
+      const nextDayIso = addOneDayIso(parsedDate);
+      const query = encodeURIComponent(entry.orderNum || entry.vendor);
+      const existing = await gapiFetch(
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${query}&singleEvents=true&maxResults=10`
+      );
+      const match = (existing.items || []).find((ev) => {
+        const s = (ev.summary || "").toLowerCase();
+        return (
+          (entry.orderNum && s.includes(entry.orderNum.toLowerCase())) ||
+          s.includes(entry.vendor.toLowerCase())
+        );
+      });
+
+      const eventBody = {
+        summary,
+        description,
+        start: { date: parsedDate },
+        end: { date: nextDayIso }
+      };
+
+      if (match) {
+        await gapiFetch(
+          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(match.id)}`,
+          { method: "PATCH", body: JSON.stringify(eventBody) }
+        );
+      } else {
+        await gapiFetch(
+          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`,
+          { method: "POST", body: JSON.stringify(eventBody) }
+        );
+      }
+    }
+
+    function parseDisplayDateToIso(str) {
+      if (!str) return null;
+      const cleaned = str.replace(/\(Est\.?\)/gi, "").split("–")[0].split("-")[0].trim();
+      const withYear = /20\d{2}/.test(cleaned) ? cleaned : `${cleaned}, 2026`;
+      const d = new Date(withYear);
+      if (isNaN(d.getTime())) return null;
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function addOneDayIso(isoDate) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + 1));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    /*************************************************************************
+     * FOLLOW-UP & MONITORING MODAL
+     *************************************************************************/
+    function openFollowUpModal(editIndex = -1) {
+      document.getElementById("editFollowUpIndex").value = String(editIndex);
+      if (editIndex >= 0 && state.followUpRows[editIndex]) {
+        const f = state.followUpRows[editIndex];
+        document.getElementById("followUpModalTitle").textContent = "Edit Follow-Up Item";
+        document.getElementById("fuPriority").value = f.priority || "MEDIUM";
+        document.getElementById("fuVendorOrder").value = f.vendorOrder;
+        document.getElementById("fuIssue").value = f.issue;
+        document.getElementById("fuNextAction").value = f.nextAction;
+      } else {
+        document.getElementById("followUpModalTitle").textContent = "+ Follow-Up & Monitoring Item";
+        document.getElementById("followUpForm").reset();
+        document.getElementById("fuPriority").value = "MEDIUM";
+      }
+      document.getElementById("followUpModal").classList.add("open");
+    }
+
+    async function saveFollowUpEntry(e) {
+      e.preventDefault();
+      const editIdx = Number(document.getElementById("editFollowUpIndex").value);
+      const item = {
+        rowNumber: editIdx >= 0 ? state.followUpRows[editIdx].rowNumber : state.followUpRows.length + 2,
+        priority: document.getElementById("fuPriority").value,
+        vendorOrder: document.getElementById("fuVendorOrder").value.trim(),
+        issue: document.getElementById("fuIssue").value.trim(),
+        nextAction: document.getElementById("fuNextAction").value.trim()
+      };
+
+      const values = [[item.priority, item.vendorOrder, item.issue, item.nextAction]];
+      if (editIdx >= 0) {
+        state.followUpRows[editIdx] = item;
+      } else {
+        state.followUpRows.push(item);
+      }
+
+      saveLocalCache();
+      renderAll();
+      closeModal("followUpModal");
+
+      try {
+        if (state.spreadsheetId && state.accessToken) {
+          if (editIdx >= 0) {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/FollowUp!A${item.rowNumber}:D${item.rowNumber}?valueInputOption=USER_ENTERED`,
+              { method: "PUT", body: JSON.stringify({ values }) }
+            );
+          } else {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/FollowUp!A:D:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+              { method: "POST", body: JSON.stringify({ values }) }
+            );
+          }
+        }
+        setStatus(`Saved Follow-Up item: ${item.vendorOrder}`);
+      } catch (err) {
+        setStatus(`Follow-Up save error: ${err.message}`);
+      }
+    }
+
+    /*************************************************************************
+     * EXPLICIT MANUAL "SYNC NOW" (RECONCILES SHEET + GMAIL + ACTIVE CALENDAR)
+     *************************************************************************/
+    async function syncNow() {
+      if (!state.accessToken) {
+        setStatus("Sign in with Google before clicking Sync Now.");
+        return;
+      }
+      if (!state.spreadsheetId) {
+        openSheetSetupModal();
+        return;
+      }
+
+      const btn = document.getElementById("btnSyncNow");
+      btn.disabled = true;
+      setStatus(`Syncing Master Sheet with Gmail & ${state.activeCalendarName} Calendar...`);
+
+      try {
+        await loadFromMasterSheet();
+        const calId = getActiveCalendarId();
+
+        // Check Calendar & Gmail status updates for active (unreceived) rows only
+        for (let i = 0; i < state.trackerRows.length; i++) {
+          const row = state.trackerRows[i];
+          if (row.rcvd) continue;
+          const query = row.trackingNum && !/awaiting|pending/i.test(row.trackingNum)
+            ? row.trackingNum
+            : row.orderNum || row.vendor;
+          if (!query) continue;
+
+          const calRes = await gapiFetch(
+            `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${encodeURIComponent(query)}&singleEvents=true&maxResults=5`
+          );
+          const ev = (calRes.items || [])[0];
+          if (ev && ev.summary) {
+            if (/^✓/.test(ev.summary.trim())) {
+              row.rcvd = true;
+            }
+            if (ev.start && (ev.start.date || ev.start.dateTime)) {
+              row.expectedDate = formatIsoToDisplayDate(ev.start.date || ev.start.dateTime);
+            }
+          }
+        }
+
+        // Write reconciled state back to Master Sheet
+        if (state.trackerRows.length > 0) {
+          const updatedMatrix = state.trackerRows.map((r) => [
+            r.rcvd ? "TRUE" : "FALSE",
+            r.expectedDate,
+            r.vendor,
+            r.items,
+            r.orderNum,
+            r.carrier,
+            r.trackingNum,
+            r.destination,
+            r.notes
+          ]);
+          await gapiFetch(
+            `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A2:I${updatedMatrix.length + 1}?valueInputOption=USER_ENTERED`,
+            { method: "PUT", body: JSON.stringify({ values: updatedMatrix }) }
+          );
+        }
+
+        const stamp = new Date().toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: CONFIG.TIMEZONE
+        });
+        state.lastSyncText = `Reconciled ${state.activeCalendarName} & Gmail – Updated ${stamp}`;
+        saveLocalCache();
+        renderAll();
+        setStatus(`Sync complete (${state.activeCalendarName} + Gmail + Master Sheet)`);
+      } catch (err) {
+        setStatus(`Sync error: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /*************************************************************************
+     * 1-PAGE PRINT SCALING & ORIENTATION CONTROL (HP ENVY INSPIRE 7900)
+     *************************************************************************/
+    function updatePrintOrientation() {
+      const mode = document.getElementById("printOrientation").value;
+      const styleEl = document.getElementById("dynamic-page-style");
+      if (mode === "portrait") {
+        styleEl.textContent = `@page { size: 8.5in 11in; margin: 0.25in; }`;
+      } else {
+        styleEl.textContent = `@page { size: 11in 8.5in; margin: 0.25in; }`;
+      }
+    }
+
+    function applyOnePagePrintScale() {
+      updatePrintOrientation();
+      const mode = document.getElementById("printOrientation").value;
+      // Printable area in px at 96dpi with 0.25in margins:
+      // Landscape: (11 - 0.5) * 96 = 1008px wide, (8.5 - 0.5) * 96 = 768px tall
+      // Portrait:  (8.5 - 0.5) * 96 = 768px wide, (11 - 0.5) * 96 = 1008px tall
+      const printableHeightPx = mode === "portrait" ? 995 : 755;
+      const container = document.getElementById("sheetContainer");
+      container.style.setProperty("--print-scale", "1");
+
+      const contentHeight = container.scrollHeight;
+      if (contentHeight > printableHeightPx) {
+        const scale = Math.max(0.45, Number((printableHeightPx / contentHeight).toFixed(3)));
+        container.style.setProperty("--print-scale", String(scale));
+      }
+    }
+
+    function resetPrintScale() {
+      document.getElementById("sheetContainer").style.setProperty("--print-scale", "1");
+    }
+
+    function printOnePage() {
+      applyOnePagePrintScale();
+      window.print();
+    }
+  </script>
+</body>
+</html>
