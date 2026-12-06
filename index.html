@@ -16,6 +16,7 @@
       --accent-blue: #1a73e8;
       --accent-green: #188038;
       --accent-amber: #b06000;
+      --accent-red: #b31412;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -57,6 +58,7 @@
     .btn-blue { background: var(--accent-blue); color: #fff; }
     .btn-green { background: var(--accent-green); color: #fff; }
     .btn-amber { background: #c26d00; color: #fff; }
+    .btn-red { background: var(--accent-red); color: #fff; }
     .btn-dark { background: #26426e; color: #fff; border: 1px solid #486899; }
     select.toolbar-select {
       background: #1a355e;
@@ -227,6 +229,7 @@
       font-weight: 700;
       font-size: 14px;
     }
+    .modal-head.danger { background: var(--accent-red); }
     .modal-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; max-height: 80vh; overflow-y: auto; }
     .field-group { display: flex; flex-direction: column; gap: 4px; }
     .field-group label { font-size: 11.5px; font-weight: 700; color: #344563; }
@@ -237,6 +240,16 @@
       font-size: 13px;
       font-family: inherit;
     }
+    .purge-list {
+      background: #fff8f7;
+      border: 1px solid #f5c2c0;
+      border-radius: 5px;
+      padding: 8px 12px;
+      font-size: 12px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .purge-list li { margin-left: 16px; margin-bottom: 4px; }
     .modal-foot {
       padding: 10px 16px;
       background: #f4f6f9;
@@ -284,6 +297,7 @@
     <button id="btnNewEntry" class="btn btn-blue" onclick="openPackageModal()" disabled>+ New Entry</button>
     <button id="btnNewFollowUp" class="btn btn-dark" onclick="openFollowUpModal()" disabled>+ Follow-Up</button>
     <button id="btnSyncNow" class="btn btn-amber" onclick="syncNow()" disabled>Sync Now</button>
+    <button id="btnDeleteDelivered" class="btn btn-red" onclick="openDeleteDeliveredModal()" disabled>Delete Delivered</button>
     <span id="sheetBadge" class="status-pill" style="margin-left:0;">Sheet: Not Connected</span>
     <select id="printPreset" class="toolbar-select" aria-label="Print Layout">
       <option value="landscape" selected>11" &times; 8.5" Landscape (1-Page)</option>
@@ -410,9 +424,6 @@
         <button class="btn btn-green" style="justify-content:center;" onclick="createMasterSheet()">
           1-Click Create New "Package Delivery Tracker Master" Sheet
         </button>
-        <button class="btn btn-blue" style="justify-content:center;" onclick="autoFindMasterSheet()">
-          Auto-Find Existing "Package Delivery Tracker Master" in Drive
-        </button>
         <div class="field-group">
           <label>Or Connect by Existing Google Spreadsheet ID / URL</label>
           <div style="display:flex; gap:6px;">
@@ -422,7 +433,34 @@
         </div>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-dark" onclick="closeModal('sheetModal')">Close</button>
+        <button class="btn btn-dark" onclick="closeModal('sheetModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Protected Delete Delivered Modal -->
+  <div id="deleteDeliveredModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head danger">
+        <span>Confirm Purge of Delivered Orders</span>
+        <button class="btn-mini" onclick="closeModal('deleteDeliveredModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px; color:#172b4d; font-weight:600;">
+          The following delivered orders (<code>Rcvd = TRUE</code>) will be removed from the Master Google Sheet and Tracker view:
+        </p>
+        <ul id="deliveredPurgeList" class="purge-list"></ul>
+        <p style="font-size:12px; color:#344563;">
+          <strong>Google Calendar Protection Active:</strong> All corresponding Family Calendar entries will be permanently retained as historical records and will never be deleted.
+        </p>
+        <div class="field-group">
+          <label>Type <code>DELETE</code> below to authenticate and confirm removal:</label>
+          <input id="deleteConfirmInput" type="text" placeholder="Type DELETE to confirm" oninput="onDeleteConfirmInput()" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-dark" onclick="closeModal('deleteDeliveredModal')">Cancel</button>
+        <button id="btnConfirmPurgeDelivered" class="btn btn-red" onclick="executeDeleteDelivered()" disabled>Confirm Delete Delivered</button>
       </div>
     </div>
   </div>
@@ -548,6 +586,7 @@
 
     let packages = [];
     let followUps = [];
+    let lastSyncTimestampStr = "";
 
     window.addEventListener("DOMContentLoaded", () => {
       const calSel = document.getElementById("calendarSelect");
@@ -596,6 +635,7 @@
             document.getElementById("btnNewEntry").disabled = false;
             document.getElementById("btnNewFollowUp").disabled = false;
             document.getElementById("btnSyncNow").disabled = false;
+            document.getElementById("btnDeleteDelivered").disabled = false;
             updateSheetBadge();
             // Guardrail: Read existing rows from Master Sheet only; NO Gmail/Calendar auto-lookups on load
             if (spreadsheetId) {
@@ -690,6 +730,16 @@
       if (!Array.isArray(headers)) return "";
       const h = headers.find(x => String(x.name || "").toLowerCase() === name.toLowerCase());
       return h ? String(h.value || "") : "";
+    }
+
+    function isSystemNotificationOrNonOrderEmail(fromHeader, subject) {
+      const fromLow = String(fromHeader || "").toLowerCase();
+      const subjLow = String(subject || "").toLowerCase().trim();
+      if (fromLow.includes("calendar-notification@google.com")) return true;
+      if (fromLow.includes("noreply@google.com") && subjLow.startsWith("notification:")) return true;
+      if (subjLow.startsWith("notification:")) return true;
+      if (subjLow.startsWith("reminder:")) return true;
+      return false;
     }
 
     function shortenVendor(fromHeader, subject, body) {
@@ -922,22 +972,34 @@
     }
 
     function extractDeliveryCompletionDetails(subject, body) {
-      const combined = `${subject}\n${body}`;
-      const isDelivered = /\bdelivered\b/i.test(combined) &&
-        !/\b(?:not\s+yet\s+delivered|undelivered|estimated\s+delivery|scheduled\s+delivery|out\s+for\s+delivery\s+only)\b/i.test(subject);
+      const subjClean = String(subject || "").replace(/\s+/g, " ");
+      const bodyClean = String(body || "").replace(/\s+/g, " ");
+
+      // Require explicit carrier delivery confirmation phrases (avoids email footer "delivered to user@domain")
+      const explicitDeliveredRegex = /\b(?:your\s+(?:package|order|item|shipment)\s+(?:was|has\s+been)\s+delivered|status\s*:\s*delivered|delivered\s*,\s*(?:front|porch|mailbox|parcel|garage|side|reception|in\s+or\s+at)|delivered\s+on\s+(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/))\b/i;
+      const subjectDeliveredRegex = /\bdelivered\b/i;
+      const falseAlarmRegex = /\b(?:not\s+yet\s+delivered|undelivered|estimated\s+delivery|expected\s+delivery|scheduled\s+delivery|will\s+be\s+delivered|to\s+be\s+delivered)\b/i;
+
+      const isDelivered =
+        (subjectDeliveredRegex.test(subjClean) && !falseAlarmRegex.test(subjClean)) ||
+        explicitDeliveredRegex.test(bodyClean);
+
       if (!isDelivered) return null;
 
+      const combined = `${subjClean}\n${bodyClean}`;
       const dtMatch = combined.match(/delivered[^\n]{0,80}?((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:,?\s+20\d{2})?(?:\s+at\s+\d{1,2}:\d{2}\s*(?:am|pm))?|\d{1,2}\/\d{1,2}\/20\d{2}(?:\s+at\s+\d{1,2}:\d{2}\s*(?:am|pm))?)/i);
-      const locMatch = combined.match(/(?:left\s+(?:at|in|near|by|with)|delivered\s+to|package\s+was\s+left)\s*[:|-]?\s*([a-z0-9 ,.-]{3,50})/i);
+
+      // Only match genuine physical drop-off locations (never email addresses or arbitrary prose)
+      const locMatch = combined.match(/\b(front\s+porch|front\s+door|back\s+porch|back\s+door|side\s+door|mailbox|parcel\s+locker|garage|porch|reception|mailroom|leasing\s+office|with\s+resident|handed\s+directly\s+to\s+resident)\b/i);
 
       return {
         deliveredDateTime: dtMatch ? dtMatch[1].trim() : "Confirmed via Gmail",
-        leftLocation: locMatch ? locMatch[1].trim().replace(/[.,;]+$/, "") : "Not specified"
+        leftLocation: locMatch ? locMatch[1].trim() : "Not specified"
       };
     }
 
     /* =========================================================================
-       CALENDAR TITLE, ATTENDEES & UPSERT HELPERS
+       CALENDAR TITLE, ATTENDEES & UPSERT HELPERS (NEVER DELETE CALENDAR EVENTS)
        ========================================================================= */
     function buildFormattedEventTitle({ carrier, vendor, shortDesc, qty, cutoffSuffix, isDelivered }) {
       const method = carrier && carrier !== "Pending" ? carrier : "Pending";
@@ -1067,7 +1129,7 @@
             action: r[3] || ""
           }));
 
-        renderAll();
+        renderAll(Boolean(lastSyncTimestampStr));
         setStatus(`Loaded ${packages.length} packages from Master Sheet`);
       } catch (err) {
         setStatus("Sheet load error: " + err.message);
@@ -1129,7 +1191,7 @@
       }
       setStatus("Scanning Gmail (30d) + Family Calendar + Master Sheet...");
       try {
-        // 1. Always load latest rows from Master Sheet first (includes Rcvd=TRUE rows for duplicate check)
+        // 1. Always load latest rows from Master Sheet first (retains all Rcvd=TRUE rows for duplicate check)
         await loadFromMasterSheet();
 
         // 2. Fetch Family Calendar events in active window
@@ -1143,16 +1205,15 @@
         let sheetDirty = false;
         let newOrdersCount = 0;
 
-        // 3. Scan last 30 days of Gmail for new orders with explicit Order #
+        // 3. Scan last 30 days of Gmail for new orders with explicit Order # (excluding Calendar notifications)
         const inboxQuery = encodeURIComponent(
-          `newer_than:30d (order OR shipped OR tracking OR delivery OR invoice) -category:promotions -category:social`
+          `newer_than:30d (order OR shipped OR tracking OR delivery OR invoice) -from:calendar-notification@google.com -subject:"Notification:" -category:promotions -category:social`
         );
         const listRes = await gapiFetch(
           `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${inboxQuery}&maxResults=40`
         );
         const msgStubs = listRes.messages || [];
 
-        // Fetch full messages oldest-first so order confirmation creates row and later shipping/delivery updates it
         const fullMsgs = [];
         for (const stub of msgStubs) {
           const msg = await gapiFetch(
@@ -1167,17 +1228,20 @@
           const subject = getHeader(headers, "Subject");
           const fromHeader = getHeader(headers, "From");
           const dateHeader = getHeader(headers, "Date");
+
+          if (isSystemNotificationOrNonOrderEmail(fromHeader, subject)) continue;
+
           const body = extractPlainBodyFromPayload(msg.payload);
           const combinedText = `${subject}\n${body}`;
 
           const orderNum = extractOrderNumber(subject, body);
-          if (!isValidOrderOrTrackingToken(orderNum)) continue; // Strict rule: explicit Order # required
+          if (!isValidOrderOrTrackingToken(orderNum)) continue;
 
           const { carrier, tracking } = extractTrackingAndCarrier(subject, body);
           const orderTok = normalizeToken(orderNum);
           const trkTok = normalizeToken(tracking);
 
-          // Check if Order # or Tracking # already exists in Master Sheet (even if Rcvd = TRUE)
+          // Skip creating duplicate if Order # or Tracking # already exists in Master Sheet (even if Rcvd = TRUE)
           const existingPkg = packages.find(p =>
             normalizeToken(p.order) === orderTok ||
             (isValidOrderOrTrackingToken(trkTok) && normalizeToken(p.tracking) === trkTok)
@@ -1190,12 +1254,10 @@
           const subjectHasCheck = subject.includes("✅") || subject.includes("✅️");
 
           if (!existingPkg) {
-            // Brand-new order discovered in Gmail
             const vendor = shortenVendor(fromHeader, subject, body);
             const { shortDesc, qty } = extractShortItemAndQty(subject, body);
             const { isAnna, destLabel } = detectAnnaDestination(body);
 
-            // Placeholder 7 days out from order email date if no delivery date stated yet
             const targetYmd = parsedDate
               ? parsedDate.ymd
               : toYMDInEST(addDays(emailDateObj, 7));
@@ -1245,22 +1307,18 @@
             sheetDirty = true;
             newOrdersCount++;
           } else if (!existingPkg.rcvd) {
-            // Already parsed in an earlier Sync and NOT marked Rcvd = TRUE -> check for updates
             let rowChanged = false;
             const calMatch = findBestMatchingCalendarEvent(existingPkg, events);
             const matchedEv = calMatch ? calMatch.event : null;
 
-            // Carrier update
             if (carrier && carrier !== "Pending" && existingPkg.carrier !== carrier) {
               existingPkg.carrier = carrier;
               rowChanged = true;
             }
-            // Tracking update
             if (isValidOrderOrTrackingToken(tracking) && !isValidOrderOrTrackingToken(existingPkg.tracking)) {
               existingPkg.tracking = tracking;
               rowChanged = true;
             }
-            // Delivery date change (not equal to currently stored date)
             if (parsedDate) {
               const newDateDisp = formatDisplayDateFromYMD(parsedDate.ymd);
               if (existingPkg.expectedDate !== newDateDisp) {
@@ -1268,7 +1326,6 @@
                 rowChanged = true;
               }
             }
-            // Delivery completion check (Gmail Delivered / ✅️)
             if (deliveredInfo || subjectHasCheck) {
               existingPkg.rcvd = true;
               const delNote = deliveredInfo
@@ -1280,7 +1337,6 @@
               rowChanged = true;
             }
 
-            // Update matching Family Calendar event if needed
             if (matchedEv) {
               const patch = {};
               let evNeedsPatch = false;
@@ -1303,7 +1359,6 @@
                 evNeedsPatch = true;
               }
 
-              // Convert All-Day event to timed event when inclusive start-end window is detected
               if (windowInfo && windowInfo.type === "window" && matchedEv.start && matchedEv.start.date) {
                 const evYmd = matchedEv.start.date;
                 const offset = getESTIsoOffset(evYmd);
@@ -1312,7 +1367,6 @@
                 evNeedsPatch = true;
               }
 
-              // Update date if changed
               if (parsedDate && matchedEv.start && matchedEv.start.date && matchedEv.start.date !== parsedDate.ymd) {
                 const nextDay = toYMDInEST(addDays(new Date(`${parsedDate.ymd}T12:00:00`), 1));
                 patch.start = { date: parsedDate.ymd };
@@ -1337,7 +1391,7 @@
           }
         }
 
-        // 4. Reconcile all active (unreceived) rows against Family Calendar (including ✅️ prefix check)
+        // 4. Reconcile active (unreceived) rows against Family Calendar (including ✅️ prefix check)
         for (const pkg of packages) {
           if (pkg.rcvd) continue;
           const calMatch = findBestMatchingCalendarEvent(pkg, events);
@@ -1346,7 +1400,6 @@
           const ev = calMatch.event;
           const evSummary = ev.summary || "";
 
-          // Check if Calendar event title is prefaced with ✅️ -> mark received
           if (evSummary.includes("✅") || evSummary.includes("✅️")) {
             pkg.rcvd = true;
             if (!/delivered/i.test(pkg.notes)) {
@@ -1373,6 +1426,9 @@
         if (sheetDirty) {
           await saveAllToMasterSheet();
         }
+        lastSyncTimestampStr = new Date().toLocaleString("en-US", {
+          month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"
+        });
         renderAll(true);
         setStatus(
           newOrdersCount > 0
@@ -1381,6 +1437,55 @@
         );
       } catch (err) {
         setStatus("Sync error: " + err.message);
+      }
+    }
+
+    /* =========================================================================
+       PROTECTED DELETE DELIVERED WORKFLOW (SHEETS ONLY; CALENDAR NEVER DELETED)
+       ========================================================================= */
+    function openDeleteDeliveredModal() {
+      const deliveredRows = packages.filter(p => p.rcvd);
+      const listEl = document.getElementById("deliveredPurgeList");
+      const inputEl = document.getElementById("deleteConfirmInput");
+      const confirmBtn = document.getElementById("btnConfirmPurgeDelivered");
+
+      inputEl.value = "";
+      confirmBtn.disabled = true;
+
+      if (deliveredRows.length === 0) {
+        listEl.innerHTML = "<li>No orders are currently marked Received (<code>Rcvd = TRUE</code>).</li>";
+        inputEl.disabled = true;
+      } else {
+        inputEl.disabled = false;
+        listEl.innerHTML = deliveredRows.map(p =>
+          `<li><strong>${escapeHtml(p.vendor)}</strong> — Order #${escapeHtml(p.order)} (${escapeHtml(p.items)})</li>`
+        ).join("");
+      }
+
+      document.getElementById("deleteDeliveredModal").classList.add("open");
+    }
+
+    function onDeleteConfirmInput() {
+      const val = document.getElementById("deleteConfirmInput").value.trim();
+      const hasDelivered = packages.some(p => p.rcvd);
+      document.getElementById("btnConfirmPurgeDelivered").disabled = !(hasDelivered && val === "DELETE");
+    }
+
+    async function executeDeleteDelivered() {
+      const val = document.getElementById("deleteConfirmInput").value.trim();
+      if (val !== "DELETE") return;
+
+      const beforeCount = packages.length;
+      packages = packages.filter(p => !p.rcvd);
+      const removedCount = beforeCount - packages.length;
+
+      closeModal("deleteDeliveredModal");
+      renderAll(Boolean(lastSyncTimestampStr));
+      try {
+        await saveAllToMasterSheet();
+        setStatus(`Purged ${removedCount} delivered order(s) from Sheet (Calendar preserved)`);
+      } catch (err) {
+        setStatus("Purge error: " + err.message);
       }
     }
 
@@ -1419,11 +1524,11 @@
       document.getElementById("kpiRate").textContent = rate + "%";
 
       const calLabel = activeCalendarId === FAMILY_CAL_ID ? "Family" : "Primary";
-      const nowStr = new Date().toLocaleString("en-US", {
+      const syncStamp = lastSyncTimestampStr || new Date().toLocaleString("en-US", {
         month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"
       });
-      document.getElementById("bannerMeta").textContent = wasSynced
-        ? `Active Calendar: ${calLabel} • Reconciled ${calLabel} & Gmail – Updated ${nowStr} (${rem} Active Orders)`
+      document.getElementById("bannerMeta").textContent = (wasSynced || lastSyncTimestampStr)
+        ? `Active Calendar: ${calLabel} • Reconciled ${calLabel} & Gmail – Updated ${syncStamp} (${rem} Active Orders)`
         : `Active Calendar: ${calLabel} • Loaded from Master Sheet (${rem} Active Orders)`;
 
       const tbody = document.getElementById("trackerBody");
@@ -1474,7 +1579,7 @@
 
     async function toggleReceived(idx, checked) {
       packages[idx].rcvd = checked;
-      renderAll();
+      renderAll(Boolean(lastSyncTimestampStr));
       try {
         await saveAllToMasterSheet();
         setStatus("Updated Master Sheet");
@@ -1612,7 +1717,7 @@
       else packages.push(entry);
 
       closeModal("packageModal");
-      renderAll();
+      renderAll(Boolean(lastSyncTimestampStr));
       await saveAllToMasterSheet();
       setStatus("Saved package to Master Sheet");
     }
@@ -1622,7 +1727,7 @@
       if (idx >= 0) {
         packages.splice(idx, 1);
         closeModal("packageModal");
-        renderAll();
+        renderAll(Boolean(lastSyncTimestampStr));
         await saveAllToMasterSheet();
         setStatus("Deleted package from Master Sheet");
       }
@@ -1654,7 +1759,7 @@
       else followUps.push(entry);
 
       closeModal("followUpModal");
-      renderAll();
+      renderAll(Boolean(lastSyncTimestampStr));
       await saveAllToMasterSheet();
       setStatus("Saved follow-up to Master Sheet");
     }
@@ -1664,7 +1769,7 @@
       if (idx >= 0) {
         followUps.splice(idx, 1);
         closeModal("followUpModal");
-        renderAll();
+        renderAll(Boolean(lastSyncTimestampStr));
         await saveAllToMasterSheet();
         setStatus("Deleted follow-up from Master Sheet");
       }
