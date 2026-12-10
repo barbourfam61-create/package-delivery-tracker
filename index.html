@@ -16,187 +16,388 @@
       --accent-blue: #1a73e8;
       --accent-green: #188038;
       --accent-amber: #b06000;
-      --accent-red: #b31412;
+      --accent-red: #c5221f;
+      --bg-page: #eef2f7;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+    }
+
     body {
+      margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #e9eef5;
+      background: var(--bg-page);
       color: #172b4d;
-      padding: 12px;
       font-size: 13px;
     }
 
-    /* Toolbar (Hidden on Print) */
+    /* Sticky Top Toolbar */
     .toolbar {
-      max-width: 1250px;
-      margin: 0 auto 12px auto;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
       background: #0f2342;
       color: #fff;
-      padding: 10px 14px;
-      border-radius: 8px;
+      padding: 8px 14px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
     .btn {
-      border: none;
-      border-radius: 6px;
-      padding: 7px 12px;
-      font-size: 12.5px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #1c3d6e;
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 4px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: opacity 0.15s;
-    }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-blue { background: var(--accent-blue); color: #fff; }
-    .btn-green { background: var(--accent-green); color: #fff; }
-    .btn-amber { background: #c26d00; color: #fff; }
-    .btn-red { background: var(--accent-red); color: #fff; }
-    .btn-dark { background: #26426e; color: #fff; border: 1px solid #486899; }
-    select.toolbar-select {
-      background: #1a355e;
-      color: #fff;
-      border: 1px solid #486899;
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-    .status-pill {
-      background: #1d3557;
-      border: 1px solid #3d5a80;
-      color: #d9e6f7;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      margin-left: auto;
+      white-space: nowrap;
     }
 
-    /* Main Print Sheet Container */
-    .sheet-container {
-      max-width: 1250px;
-      margin: 0 auto;
-      background: #fff;
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      overflow: hidden;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    .btn:hover:not(:disabled) {
+      background: #275191;
     }
-    .banner {
-      background: var(--navy-header);
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #1a73e8;
+      border-color: #1a73e8;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #1557b0;
+    }
+
+    .btn-success {
+      background: #188038;
+      border-color: #188038;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #13682d;
+    }
+
+    .btn-amber {
+      background: #b06000;
+      border-color: #b06000;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: #8f4d00;
+    }
+
+    .btn-danger {
+      background: #c5221f;
+      border-color: #c5221f;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #9e1b18;
+    }
+
+    /* Sticky Calendar Dropdown */
+    .cal-dropdown-wrap {
+      position: relative;
+      display: inline-block;
+    }
+
+    .cal-trigger {
+      background: #14532d;
+      border: 1px solid #4ade80;
       color: #fff;
-      padding: 12px 16px;
+      font-weight: 700;
+    }
+
+    .cal-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 245px;
+      background: #fff;
+      color: #172b4d;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      z-index: 1200;
+      overflow: hidden;
+    }
+
+    .cal-menu.open {
+      display: block;
+    }
+
+    .cal-menu-header {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #475569;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .cal-option {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: none;
+      border-bottom: 1px solid #f1f5f9;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #1e293b;
+      cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
     }
-    .banner h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
-    .banner-meta { font-size: 12px; color: #dbe7f8; text-align: right; }
 
-    /* KPI Strip */
+    .cal-option:hover {
+      background: #eff6ff;
+    }
+
+    .cal-option.active {
+      background: #e0f2fe;
+      font-weight: 700;
+      color: #0369a1;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      max-width: 380px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .select-compact {
+      background: #1c3d6e;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 4px;
+      padding: 5px 7px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Main Sheet Container (Matches Reference Layout) */
+    .sheet-container {
+      max-width: 1380px;
+      margin: 14px auto;
+      background: #fff;
+      border: 1px solid #9aa8b9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .banner-bar {
+      background: var(--navy-header);
+      color: #fff;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .banner-title {
+      font-size: 15px;
+      letter-spacing: 0.2px;
+    }
+
+    .banner-meta {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #dce6f5;
+    }
+
+    /* 4-Box Summary Header */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       border-bottom: 2px solid var(--navy-header);
-      background: #f8fafd;
+      background: #f8fafc;
     }
+
     .kpi-box {
-      padding: 8px 12px;
+      padding: 6px 10px;
       text-align: center;
       border-right: 1px solid var(--border-color);
     }
-    .kpi-box:last-child { border-right: none; }
-    .kpi-label { font-size: 10.5px; font-weight: 700; color: #42526e; text-transform: uppercase; letter-spacing: 0.5px; }
-    .kpi-value { font-size: 20px; font-weight: 800; color: var(--navy-header); margin-top: 2px; }
 
-    /* Tables */
+    .kpi-box:last-child {
+      border-right: none;
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #334e68;
+      letter-spacing: 0.4px;
+    }
+
+    .kpi-value {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f2342;
+      margin-top: 2px;
+    }
+
+    /* Tables with Clean Mobile Horizontal Scroll & Print Full-Width */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      table-layout: fixed;
+      table-layout: auto;
     }
-    th {
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 6px 7px;
+      vertical-align: middle;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+
+    thead th {
       background: var(--navy-sub);
       color: #fff;
       font-size: 11.5px;
       font-weight: 700;
       text-align: left;
-      padding: 7px 6px;
-      border: 1px solid #355c96;
-      word-wrap: break-word;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
     }
-    td {
-      padding: 6px;
-      border: 1px solid var(--border-color);
+
+    thead th.center, td.center {
+      text-align: center;
+    }
+
+    .col-rcvd { width: 42px; min-width: 42px; }
+    .col-date { min-width: 120px; }
+    .col-vendor { min-width: 115px; }
+    .col-items { min-width: 185px; }
+    .col-order { min-width: 115px; }
+    .col-carrier { min-width: 85px; }
+    .col-tracking { min-width: 145px; }
+    .col-dest { min-width: 95px; }
+    .col-notes { min-width: 220px; }
+    .col-actions { width: 58px; min-width: 58px; }
+
+    tbody tr:nth-child(even) {
+      background: var(--row-alt);
+    }
+
+    tbody tr.row-rcvd {
+      background: var(--rcvd-bg);
+      color: var(--rcvd-text);
+    }
+
+    tbody tr.row-rcvd td:not(.no-strike) {
+      text-decoration: line-through;
+    }
+
+    tbody tr.row-rcvd a {
+      color: var(--rcvd-text);
+    }
+
+    .rcvd-checkbox {
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      accent-color: #16325c;
+    }
+
+    .tracking-link {
+      color: #0b57d0;
+      text-decoration: underline;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11.5px;
-      vertical-align: top;
-      word-wrap: break-word;
-      overflow-wrap: break-word;
+      word-break: break-all;
     }
-    tbody tr:nth-child(even) { background: var(--row-alt); }
-    tbody tr.received { background: var(--rcvd-bg); color: var(--rcvd-text); }
-    tbody tr.received td:not(:first-child):not(:last-child) { text-decoration: line-through; }
 
-    /* Column Widths (10 columns) */
-    col.c-rcvd { width: 4%; }
-    col.c-date { width: 11%; }
-    col.c-vend { width: 10%; }
-    col.c-item { width: 16%; }
-    col.c-ord  { width: 11%; }
-    col.c-carr { width: 8%; }
-    col.c-trk  { width: 12%; }
-    col.c-dest { width: 8%; }
-    col.c-note { width: 16%; }
-    col.c-edit { width: 4%; }
+    .tracking-plain {
+      display: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      word-break: break-all;
+    }
 
-    .section-bar {
-      background: var(--navy-header);
-      color: #fff;
-      padding: 7px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .row-actions {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: #e2e8f0;
+    }
+
+    /* Follow-Up & Monitoring Section */
+    .followup-section {
       border-top: 2px solid var(--navy-header);
     }
-    .section-bar span.schema-hint { font-size: 11px; font-weight: 400; color: #cfe0f5; }
 
-    /* FollowUp Column Widths (5 columns) */
-    col.f-prio { width: 8%; }
-    col.f-vend { width: 18%; }
-    col.f-iss  { width: 35%; }
-    col.f-act  { width: 35%; }
-    col.f-edit { width: 4%; }
-
-    .footer-bar {
-      background: #f4f6f9;
-      border-top: 1px solid var(--border-color);
-      padding: 6px 14px;
-      font-size: 11px;
-      color: #42526e;
+    .followup-header-bar {
+      background: var(--navy-header);
+      color: #fff;
+      padding: 5px 10px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
     }
 
-    a.trk-link { color: var(--accent-blue); text-decoration: underline; font-weight: 600; }
-    .btn-mini {
-      padding: 2px 5px;
+    .sheet-footer {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 10px;
       font-size: 10.5px;
-      border-radius: 4px;
-      border: 1px solid #97a0af;
-      background: #fff;
-      color: #172b4d;
-      cursor: pointer;
+      color: #475569;
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
     }
 
     /* Modals */
@@ -204,397 +405,623 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(9, 30, 66, 0.6);
-      z-index: 999;
+      background: rgba(15, 35, 66, 0.58);
+      z-index: 2000;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 16px;
     }
-    .modal-backdrop.open { display: flex; }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
     .modal-card {
       background: #fff;
-      width: 100%;
-      max-width: 520px;
       border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+      border: 1px solid #cbd5e1;
     }
+
     .modal-head {
       background: var(--navy-header);
       color: #fff;
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-weight: 700;
       font-size: 14px;
     }
-    .modal-head.danger { background: var(--accent-red); }
-    .modal-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; max-height: 80vh; overflow-y: auto; }
-    .field-group { display: flex; flex-direction: column; gap: 4px; }
-    .field-group label { font-size: 11.5px; font-weight: 700; color: #344563; }
-    .field-group input, .field-group select, .field-group textarea {
-      padding: 7px 9px;
-      border: 1px solid #b8c4d4;
-      border-radius: 5px;
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px;
+    }
+
+    .lookup-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: #f0f6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+    }
+
+    .lookup-bar input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #93c5fd;
+      border-radius: 4px;
       font-size: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 12.5px;
       font-family: inherit;
     }
-    .purge-list {
-      background: #fff8f7;
-      border: 1px solid #f5c2c0;
-      border-radius: 5px;
-      padding: 8px 12px;
-      font-size: 12px;
-      max-height: 150px;
-      overflow-y: auto;
-    }
-    .purge-list li { margin-left: 16px; margin-bottom: 4px; }
+
     .modal-foot {
-      padding: 10px 16px;
-      background: #f4f6f9;
-      border-top: 1px solid #dfe1e6;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
       display: flex;
       justify-content: flex-end;
       gap: 8px;
     }
 
-    /* 1-Page Landscape Print Rules (11" x 8.5") */
+    .match-list {
+      margin-bottom: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      max-height: 155px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .match-item {
+      padding: 7px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .match-item:hover {
+      background: #eff6ff;
+    }
+
+    .match-item:last-child {
+      border-bottom: none;
+    }
+
+    .sheet-id-badge {
+      font-family: monospace;
+      font-size: 11px;
+      background: rgba(255,255,255,0.12);
+      padding: 3px 7px;
+      border-radius: 4px;
+      color: #cbd5e1;
+    }
+
+    /* Dynamic Print Page Rule (Defaults to 11in 8.5in Landscape) */
+    @page {
+      size: 11in 8.5in;
+      margin: 0.25in;
+    }
+
     @media print {
-      @page {
-        size: 11in 8.5in;
-        margin: 0.25in;
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
-      body { background: #fff; padding: 0; font-size: 9.5px; }
-      .toolbar, .no-print, col.c-edit, col.f-edit, th.col-edit, td.col-edit { display: none !important; }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: hidden !important;
+      }
+
+      .no-print,
+      .toolbar,
+      .modal-backdrop,
+      .row-actions,
+      .col-actions {
+        display: none !important;
+      }
+
+      .table-wrap {
+        overflow: visible !important;
+      }
+
       .sheet-container {
-        max-width: 100%;
-        border: 1px solid #000;
-        border-radius: 0;
-        box-shadow: none;
+        margin: 0 !important;
+        max-width: none !important;
+        border: 1px solid #16325c !important;
+        box-shadow: none !important;
+        transform-origin: top left;
+        transform: scale(var(--print-scale, 1));
+        width: calc(100% / var(--print-scale, 1)) !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
       }
-      .banner { padding: 6px 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .banner h1 { font-size: 14px; }
-      .kpi-box { padding: 4px 6px; }
-      .kpi-value { font-size: 14px; }
-      th { padding: 4px; font-size: 9px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      td { padding: 3.5px 4px; font-size: 9px; }
-      .section-bar { padding: 4px 10px; font-size: 10.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .footer-bar { padding: 4px 10px; font-size: 8.5px; }
+
+      /* Strip screen-only tracking URLs in print output */
+      .tracking-link {
+        display: none !important;
+      }
+
+      .tracking-plain {
+        display: inline !important;
+        color: inherit !important;
+        text-decoration: inherit !important;
+      }
+
+      th, td {
+        padding: 3px 5px !important;
+        font-size: 9pt !important;
+        line-height: 1.2 !important;
+      }
+
+      .banner-bar {
+        padding: 5px 8px !important;
+      }
+
+      .kpi-box {
+        padding: 4px 6px !important;
+      }
+
+      .kpi-value {
+        font-size: 13pt !important;
+      }
+    }
+  </style>
+  <style id="dynamic-page-style">
+    @page {
+      size: 11in 8.5in;
+      margin: 0.25in;
     }
   </style>
 </head>
 <body>
+  <!-- Sticky Top Toolbar -->
+  <header class="toolbar no-print">
+    <div class="toolbar-group">
+      <button id="btnSignIn" class="btn btn-primary" onclick="handleSignIn()">Sign In with Google</button>
+      <button id="btnMasterSheet" class="btn btn-success" onclick="openSheetSetupModal()" disabled>1-Click Master Sheet</button>
 
-  <!-- Control Toolbar -->
-  <div class="toolbar no-print">
-    <button id="btnAuth" class="btn btn-blue" onclick="handleAuthClick()">Sign In with Google</button>
-    <button id="btnSheetSetup" class="btn btn-green" onclick="openSheetModal()" disabled>1-Click Master Sheet</button>
-    <select id="calendarSelect" class="toolbar-select" onchange="onCalendarChange()" title="Sticky Active Calendar">
-      <option value="family01961630430663445453@group.calendar.google.com" selected>Calendar: Family &#9662;</option>
-      <option value="primary">Calendar: barbourfam61@gmail.com</option>
-    </select>
-    <button id="btnNewEntry" class="btn btn-blue" onclick="openPackageModal()" disabled>+ New Entry</button>
-    <button id="btnNewFollowUp" class="btn btn-dark" onclick="openFollowUpModal()" disabled>+ Follow-Up</button>
-    <button id="btnSyncNow" class="btn btn-amber" onclick="syncNow()" disabled>Sync Now</button>
-    <button id="btnDeleteDelivered" class="btn btn-red" onclick="openDeleteDeliveredModal()" disabled>Delete Delivered</button>
-    <span id="sheetBadge" class="status-pill" style="margin-left:0;">Sheet: Not Connected</span>
-    <select id="printPreset" class="toolbar-select" aria-label="Print Layout">
-      <option value="landscape" selected>11" &times; 8.5" Landscape (1-Page)</option>
-    </select>
-    <button class="btn btn-dark" onclick="window.print()">Print (1 of 1)</button>
-    <span id="statusPill" class="status-pill">Signed out &bull; Guardrail active (no auto-lookups on load)</span>
-  </div>
-
-  <!-- Main Sheet Display -->
-  <div class="sheet-container">
-    <div class="banner">
-      <div>
-        <h1 id="bannerTitle">December 2026 Package Delivery Tracker</h1>
+      <!-- Sticky Family Calendar Dropdown -->
+      <div class="cal-dropdown-wrap" id="calDropdownWrap">
+        <button id="btnCalTrigger" class="btn cal-trigger" onclick="toggleCalDropdown(event)">
+          Calendar: <span id="activeCalLabel">Family</span> ▾
+        </button>
+        <div id="calDropdownMenu" class="cal-menu">
+          <div class="cal-menu-header">Registered Calendars (America/New_York)</div>
+          <button class="cal-option active" data-cal-name="Family" onclick="selectCalendar('Family')">
+            <span>Family (Default)</span><span>✓</span>
+          </button>
+          <button class="cal-option" data-cal-name="Tim's Calendar" onclick="selectCalendar(&quot;Tim's Calendar&quot;)">
+            <span>Tim's Calendar</span><span></span>
+          </button>
+          <button class="cal-option" data-cal-name="alvaneyll@gmail.com" onclick="selectCalendar('alvaneyll@gmail.com')">
+            <span>alvaneyll@gmail.com</span><span></span>
+          </button>
+          <button class="cal-option" data-cal-name="Holidays in United States" onclick="selectCalendar('Holidays in United States')">
+            <span>Holidays in United States</span><span></span>
+          </button>
+          <button class="cal-option" data-cal-name="Christian Holidays" onclick="selectCalendar('Christian Holidays')">
+            <span>Christian Holidays</span><span></span>
+          </button>
+        </div>
       </div>
+
+      <button id="btnNewEntry" class="btn btn-primary" onclick="openEntryModal()">+ New Entry</button>
+      <button id="btnNewFollowUp" class="btn" onclick="openFollowUpModal()">+ Follow-Up</button>
+      <button id="btnSyncNow" class="btn btn-amber" onclick="syncNow()" disabled>Sync Now</button>
+      <button id="btnDeleteDelivered" class="btn btn-danger" onclick="deleteDeliveredRows()">Delete Delivered</button>
+    </div>
+
+    <div class="toolbar-group">
+      <span id="sheetBadge" class="sheet-id-badge" title="Active Master Sheet">Sheet: Not Connected</span>
+      <select id="printOrientation" class="select-compact" onchange="updatePrintOrientation()" title="Print Page Orientation">
+        <option value="landscape" selected>11" × 8.5" Landscape (1-Page)</option>
+        <option value="portrait">8.5" × 11" Portrait (1-Page)</option>
+      </select>
+      <button class="btn" onclick="printOnePage()">Print (1 of 1)</button>
+      <span id="statusPill" class="status-pill">Signed out • Guardrail active (no auto-lookups on load)</span>
+    </div>
+  </header>
+
+  <!-- Main Printable Tracker Sheet -->
+  <main id="sheetContainer" class="sheet-container">
+    <!-- Top Banner -->
+    <div class="banner-bar">
+      <div class="banner-title" id="trackerTitle">December 2026 Package Delivery Tracker</div>
       <div class="banner-meta" id="bannerMeta">
-        Active Calendar: Family &bull; Manual Sync Pending (0 Active Orders)
+        Active Calendar: Family • Manual Sync Pending (0 Active Orders)
       </div>
     </div>
 
-    <div class="kpi-grid">
+    <!-- 4-Box Summary Header -->
+    <section class="kpi-grid" aria-label="Delivery Summary">
       <div class="kpi-box">
         <div class="kpi-label">Total Packages</div>
         <div class="kpi-value" id="kpiTotal">0</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-label">Received</div>
-        <div class="kpi-value" id="kpiRcvd">0</div>
+        <div class="kpi-value" id="kpiReceived">0</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-label">Remaining</div>
-        <div class="kpi-value" id="kpiRem">0</div>
+        <div class="kpi-value" id="kpiRemaining">0</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-label">Completion Rate</div>
         <div class="kpi-value" id="kpiRate">0%</div>
       </div>
-    </div>
+    </section>
 
-    <table>
-      <colgroup>
-        <col class="c-rcvd" />
-        <col class="c-date" />
-        <col class="c-vend" />
-        <col class="c-item" />
-        <col class="c-ord" />
-        <col class="c-carr" />
-        <col class="c-trk" />
-        <col class="c-dest" />
-        <col class="c-note" />
-        <col class="c-edit" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th>Rcvd</th>
-          <th>Expected Date</th>
-          <th>Vendor</th>
-          <th>Item(s)</th>
-          <th>Order #</th>
-          <th>Carrier</th>
-          <th>Tracking #</th>
-          <th>Destination</th>
-          <th>Status &amp; Delivery Notes</th>
-          <th class="col-edit">Edit</th>
-        </tr>
-      </thead>
-      <tbody id="trackerBody">
-        <tr>
-          <td colspan="10" style="text-align:center; padding:18px; color:#5e6c84;">
-            No packages loaded. Use <strong>+ New Entry</strong> or <strong>Sync Now</strong> after signing in.
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- Main Tracker Table (Schema: Tracker!A1:I1) -->
+    <section class="table-wrap">
+      <table id="trackerTable">
+        <thead>
+          <tr>
+            <th class="center col-rcvd">Rcvd</th>
+            <th class="col-date">Expected Date</th>
+            <th class="col-vendor">Vendor</th>
+            <th class="col-items">Item(s)</th>
+            <th class="col-order">Order #</th>
+            <th class="col-carrier">Carrier</th>
+            <th class="col-tracking">Tracking #</th>
+            <th class="col-dest">Destination</th>
+            <th class="col-notes">Status &amp; Delivery Notes</th>
+            <th class="center col-actions">Edit</th>
+          </tr>
+        </thead>
+        <tbody id="trackerBody">
+          <tr>
+            <td colspan="10" class="center" style="padding: 18px; color: #64748b;">
+              No packages loaded. Sign in with Google, connect or create <strong>Package Delivery Tracker Master</strong>, then use <strong>+ New Entry</strong> or <strong>Sync Now</strong>.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
-    <div class="section-bar">
-      <span>Follow-Up &amp; Monitoring Items</span>
-      <span class="schema-hint">Schema: FollowUp!A1:D1 (Priority | Vendor / Order # | Issue / Stale Reason | Next Action)</span>
-    </div>
+    <!-- Follow-Up & Monitoring Items Table (Schema: FollowUp!A1:D1) -->
+    <section class="followup-section">
+      <div class="followup-header-bar">
+        <span>Follow-Up &amp; Monitoring Items</span>
+        <span style="font-weight: 400; font-size: 11px;">Schema: FollowUp!A1:D1 (Priority | Vendor / Order # | Issue / Stale Reason | Next Action)</span>
+      </div>
+      <div class="table-wrap">
+        <table id="followUpTable">
+          <thead>
+            <tr>
+              <th style="min-width: 75px;">Priority</th>
+              <th style="min-width: 175px;">Vendor / Order #</th>
+              <th style="min-width: 240px;">Issue / Stale Reason</th>
+              <th style="min-width: 240px;">Next Action</th>
+              <th class="center col-actions">Edit</th>
+            </tr>
+          </thead>
+          <tbody id="followUpBody">
+            <tr>
+              <td colspan="5" class="center" style="padding: 10px; color: #64748b;">
+                No follow-up items recorded.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-    <table>
-      <colgroup>
-        <col class="f-prio" />
-        <col class="f-vend" />
-        <col class="f-iss" />
-        <col class="f-act" />
-        <col class="f-edit" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th>Priority</th>
-          <th>Vendor / Order #</th>
-          <th>Issue / Stale Reason</th>
-          <th>Next Action</th>
-          <th class="col-edit">Edit</th>
-        </tr>
-      </thead>
-      <tbody id="followUpBody">
-        <tr>
-          <td colspan="5" style="text-align:center; padding:14px; color:#5e6c84;">
-            No follow-up items recorded.
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- Bottom Sheet Footer -->
+    <footer class="sheet-footer">
+      <span id="footerLeft">Package Delivery Tracker Master • Owner: barbourfam61@gmail.com</span>
+      <span>HP ENVY Inspire 7900 Print Ready • Page 1 of 1</span>
+    </footer>
+  </main>
 
-    <div class="footer-bar">
-      <span>Package Delivery Tracker Master &bull; Owner: barbourfam61@gmail.com</span>
-      <span>HP ENVY Inspire 7900 Print Ready &bull; Page 1 of 1</span>
-    </div>
-  </div>
-
-  <!-- Master Google Sheet Modal -->
-  <div id="sheetModal" class="modal-backdrop">
-    <div class="modal-card">
+  <!-- 1-Click Master Sheet Setup / Connect Modal -->
+  <div id="sheetSetupModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 540px;">
       <div class="modal-head">
         <span>Master Google Sheet Setup / Connect</span>
-        <button class="btn-mini" onclick="closeModal('sheetModal')">&times;</button>
+        <button class="modal-close" onclick="closeModal('sheetSetupModal')">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:12.5px; color:#344563;">
+        <p style="margin-top: 0; color: #334155; line-height: 1.45;">
           Initialize a brand-new <strong>Package Delivery Tracker Master</strong> spreadsheet with locked schemas
           (<code>Tracker!A1:I1</code> and <code>FollowUp!A1:D1</code>) or connect an existing Spreadsheet ID.
         </p>
-        <button class="btn btn-green" style="justify-content:center;" onclick="createMasterSheet()">
-          1-Click Create New "Package Delivery Tracker Master" Sheet
-        </button>
-        <div class="field-group">
-          <label>Or Connect by Existing Google Spreadsheet ID / URL</label>
-          <div style="display:flex; gap:6px;">
-            <input id="manualSheetInput" type="text" style="flex:1;" placeholder="Paste Spreadsheet ID or https://docs.google.com/..." />
-            <button class="btn btn-dark" onclick="connectManualSheet()">Connect</button>
+        <div style="margin-bottom: 14px;">
+          <button class="btn btn-success" style="width: 100%; justify-content: center; padding: 9px;" onclick="createOrFindMasterSheet(true)">
+            1-Click Create New "Package Delivery Tracker Master" Sheet
+          </button>
+        </div>
+        <div style="margin-bottom: 14px;">
+          <button class="btn btn-primary" style="width: 100%; justify-content: center; padding: 8px;" onclick="createOrFindMasterSheet(false)">
+            Auto-Find Existing "Package Delivery Tracker Master" in Drive
+          </button>
+        </div>
+        <div class="form-field">
+          <label for="manualSheetIdInput">Or Connect by Existing Google Spreadsheet ID / URL</label>
+          <div style="display: flex; gap: 6px;">
+            <input type="text" id="manualSheetIdInput" placeholder="Paste Spreadsheet ID or https://docs.google.com/spreadsheets/d/..." style="flex: 1;" />
+            <button class="btn" onclick="connectManualSheetId()">Connect</button>
           </div>
         </div>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-dark" onclick="closeModal('sheetModal')">Cancel</button>
+        <button class="btn" onclick="closeModal('sheetSetupModal')">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- Protected Delete Delivered Modal -->
-  <div id="deleteDeliveredModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-head danger">
-        <span>Confirm Purge of Delivered Orders</span>
-        <button class="btn-mini" onclick="closeModal('deleteDeliveredModal')">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p style="font-size:12.5px; color:#172b4d; font-weight:600;">
-          The following delivered orders (<code>Rcvd = TRUE</code>) will be removed from the Master Google Sheet and Tracker view:
-        </p>
-        <ul id="deliveredPurgeList" class="purge-list"></ul>
-        <p style="font-size:12px; color:#344563;">
-          <strong>Google Calendar Protection Active:</strong> All corresponding Family Calendar entries will be permanently retained as historical records and will never be deleted.
-        </p>
-        <div class="field-group">
-          <label>Type <code>DELETE</code> below to authenticate and confirm removal:</label>
-          <input id="deleteConfirmInput" type="text" placeholder="Type DELETE to confirm" oninput="onDeleteConfirmInput()" />
-        </div>
-      </div>
-      <div class="modal-foot">
-        <button class="btn btn-dark" onclick="closeModal('deleteDeliveredModal')">Cancel</button>
-        <button id="btnConfirmPurgeDelivered" class="btn btn-red" onclick="executeDeleteDelivered()" disabled>Confirm Delete Delivered</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Add / Edit Package Modal -->
-  <div id="packageModal" class="modal-backdrop">
+  <!-- + New Entry / Edit Package Modal with Manual Gmail & Calendar Lookup -->
+  <div id="entryModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
-        <span id="pkgModalTitle">Add Package Entry</span>
-        <button class="btn-mini" onclick="closeModal('packageModal')">&times;</button>
+        <span id="entryModalTitle">+ New Package Entry (Manual Gmail / Calendar Lookup)</span>
+        <button class="modal-close" onclick="closeModal('entryModal')">&times;</button>
       </div>
       <div class="modal-body">
-        <input type="hidden" id="pkgEditIndex" value="-1" />
-        <div style="display:flex; gap:6px;">
-          <div class="field-group" style="flex:1;">
-            <label>Vendor</label>
-            <input id="pkgVendor" type="text" placeholder="e.g., Hope Rings, eBay, Amazon" />
-          </div>
-          <div class="field-group" style="flex:1;">
-            <label>Order # (Primary Unique Key)</label>
-            <input id="pkgOrder" type="text" placeholder="e.g., 728924" />
-          </div>
+        <div class="lookup-bar">
+          <input type="text" id="lookupQueryInput" placeholder="Enter partial Vendor, Order #, or Tracking # (e.g., GunMag, 1006557264, 1Z...)" />
+          <button id="btnRunLookup" class="btn btn-primary" onclick="runManualLookup()">Search Gmail &amp; Calendar</button>
         </div>
-        <button type="button" class="btn btn-amber" style="justify-content:center;" onclick="manualLookupForModal()">
-          Manual Gmail &amp; Calendar Lookup for This Order # / Tracking #
-        </button>
-        <div class="field-group">
-          <label>Item(s)</label>
-          <input id="pkgItems" type="text" placeholder="e.g., 2x Hug Rings ($54.40)" />
+        <div id="lookupStatus" style="font-size: 11.5px; color: #475569; margin-bottom: 8px;">
+          Lookup is strictly manual—nothing runs until you click <strong>Search Gmail &amp; Calendar</strong>.
         </div>
-        <div style="display:flex; gap:6px;">
-          <div class="field-group" style="flex:1;">
-            <label>Expected Date</label>
-            <input id="pkgDate" type="text" placeholder="e.g., Mon, Dec 28, 2026 (Est. Placeholder)" />
+        <div id="lookupResultsList" class="match-list"></div>
+
+        <form id="entryForm" onsubmit="savePackageEntry(event)">
+          <input type="hidden" id="editRowIndex" value="-1" />
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="fExpectedDate">Expected Date (Col B)</label>
+              <input type="text" id="fExpectedDate" placeholder="e.g., Wed, Dec 16 – Fri, Dec 18, 2026" required />
+            </div>
+            <div class="form-field">
+              <label for="fVendor">Vendor (Col C)</label>
+              <input type="text" id="fVendor" placeholder="e.g., GunMag Warehouse, Wayfair, Amazon" required />
+            </div>
+            <div class="form-field full">
+              <label for="fItems">Item(s) (Col D)</label>
+              <input type="text" id="fItems" placeholder="e.g., 2x S&W M&P2.0 10mm 15-Rd Magazines ($81.09)" required />
+            </div>
+            <div class="form-field">
+              <label for="fOrderNum">Order # (Col E)</label>
+              <input type="text" id="fOrderNum" placeholder="e.g., 1006557264" />
+            </div>
+            <div class="form-field">
+              <label for="fCarrier">Carrier (Col F)</label>
+              <input type="text" id="fCarrier" placeholder="e.g., USPS, UPS Ground, FedEx, Amazon" />
+            </div>
+            <div class="form-field">
+              <label for="fTrackingNum">Tracking # (Col G)</label>
+              <input type="text" id="fTrackingNum" placeholder="e.g., 9200190406233207420701 or Awaiting dispatch" />
+            </div>
+            <div class="form-field">
+              <label for="fDestination">Destination (Col H)</label>
+              <input type="text" id="fDestination" value="Dunn, NC" required />
+            </div>
+            <div class="form-field full">
+              <label for="fNotes">Status &amp; Delivery Notes (Col I)</label>
+              <textarea id="fNotes" rows="2" placeholder="e.g., Shipped Dec 16; ETA Fri Dec 18 by 9:00 PM"></textarea>
+            </div>
+            <div class="form-field">
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                <input type="checkbox" id="fRcvd" /> Mark as Received (Col A = TRUE)
+              </label>
+            </div>
+            <div class="form-field">
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                <input type="checkbox" id="fSyncCalendar" checked /> Create / Update Event in <span id="modalCalName">Family</span> Calendar
+              </label>
+            </div>
           </div>
-          <div class="field-group" style="flex:1;">
-            <label>Destination</label>
-            <input id="pkgDest" type="text" value="Dunn, NC" />
+          <div class="modal-foot" style="margin-top: 12px; padding-left: 0; padding-right: 0; padding-bottom: 0; justify-content: space-between;">
+            <button type="button" id="btnDeleteRow" class="btn btn-danger" style="display:none;" onclick="deleteCurrentEditingRow()">Delete Row</button>
+            <div style="display:flex; gap:8px; margin-left:auto;">
+              <button type="button" class="btn" onclick="closeModal('entryModal')">Cancel</button>
+              <button type="submit" class="btn btn-success">Save to Sheet &amp; Calendar</button>
+            </div>
           </div>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <div class="field-group" style="flex:1;">
-            <label>Carrier</label>
-            <input id="pkgCarrier" type="text" placeholder="e.g., USPS, FedEx, UPS" />
-          </div>
-          <div class="field-group" style="flex:1;">
-            <label>Tracking #</label>
-            <input id="pkgTracking" type="text" placeholder="e.g., Awaiting dispatch" />
-          </div>
-        </div>
-        <div class="field-group">
-          <label>Status &amp; Delivery Notes</label>
-          <textarea id="pkgNotes" rows="3" placeholder="Delivery status, transit scans, or notes..."></textarea>
-        </div>
-        <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600;">
-          <input id="pkgRcvd" type="checkbox" /> Mark Package Received
-        </label>
-      </div>
-      <div class="modal-foot">
-        <button id="btnDeletePkg" class="btn btn-amber" style="margin-right:auto; display:none;" onclick="deletePackageEntry()">Delete</button>
-        <button class="btn btn-dark" onclick="closeModal('packageModal')">Cancel</button>
-        <button class="btn btn-green" onclick="savePackageEntry()">Save to Sheet</button>
+        </form>
       </div>
     </div>
   </div>
 
-  <!-- Add / Edit Follow-Up Modal -->
+  <!-- Follow-Up & Monitoring Item Modal -->
   <div id="followUpModal" class="modal-backdrop">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width: 560px;">
       <div class="modal-head">
-        <span id="fuModalTitle">Add Follow-Up Item</span>
-        <button class="btn-mini" onclick="closeModal('followUpModal')">&times;</button>
+        <span id="followUpModalTitle">+ Follow-Up &amp; Monitoring Item</span>
+        <button class="modal-close" onclick="closeModal('followUpModal')">&times;</button>
       </div>
       <div class="modal-body">
-        <input type="hidden" id="fuEditIndex" value="-1" />
-        <div style="display:flex; gap:6px;">
-          <div class="field-group" style="width:130px;">
-            <label>Priority</label>
-            <select id="fuPriority">
-              <option value="High">High</option>
-              <option value="Medium" selected>Medium</option>
-              <option value="Low">Low</option>
-            </select>
+        <form id="followUpForm" onsubmit="saveFollowUpEntry(event)">
+          <input type="hidden" id="editFollowUpIndex" value="-1" />
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="fuPriority">Priority (Col A)</label>
+              <select id="fuPriority">
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM" selected>MEDIUM</option>
+                <option value="LOW">LOW</option>
+                <option value="WATCH">WATCH</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="fuVendorOrder">Vendor / Order # (Col B)</label>
+              <input type="text" id="fuVendorOrder" placeholder="e.g., Hope Rings (#692454 & #728924)" required />
+            </div>
+            <div class="form-field full">
+              <label for="fuIssue">Issue / Stale Reason (Col C)</label>
+              <input type="text" id="fuIssue" placeholder="e.g., #692454 in transit from Fuzhou; #728924 awaiting dispatch" required />
+            </div>
+            <div class="form-field full">
+              <label for="fuNextAction">Next Action (Col D)</label>
+              <textarea id="fuNextAction" rows="2" placeholder="e.g., Monitor Dec 15 ETA; verify Dec 17 ship date for Anna Rhodes" required></textarea>
+            </div>
           </div>
-          <div class="field-group" style="flex:1;">
-            <label>Vendor / Order #</label>
-            <input id="fuVendorOrder" type="text" placeholder="e.g., Hope Rings / #728924" />
+          <div class="modal-foot" style="margin-top: 12px; padding-left: 0; padding-right: 0; padding-bottom: 0; justify-content: space-between;">
+            <button type="button" id="btnDeleteFollowUp" class="btn btn-danger" style="display:none;" onclick="deleteCurrentFollowUpRow()">Delete Row</button>
+            <div style="display:flex; gap:8px; margin-left:auto;">
+              <button type="button" class="btn" onclick="closeModal('followUpModal')">Cancel</button>
+              <button type="submit" class="btn btn-success">Save Follow-Up Row</button>
+            </div>
           </div>
-        </div>
-        <div class="field-group">
-          <label>Issue / Stale Reason</label>
-          <textarea id="fuIssue" rows="2"></textarea>
-        </div>
-        <div class="field-group">
-          <label>Next Action</label>
-          <textarea id="fuAction" rows="2"></textarea>
-        </div>
-      </div>
-      <div class="modal-foot">
-        <button id="btnDeleteFu" class="btn btn-amber" style="margin-right:auto; display:none;" onclick="deleteFollowUpEntry()">Delete</button>
-        <button class="btn btn-dark" onclick="closeModal('followUpModal')">Cancel</button>
-        <button class="btn btn-green" onclick="saveFollowUpEntry()">Save to Sheet</button>
+        </form>
       </div>
     </div>
   </div>
 
   <script>
-    const CLIENT_ID = "236934264025-7hpn1b177ah46hsqpj47rvciu9koo21a.apps.googleusercontent.com";
-    const SCOPES = [
-      "https://www.googleapis.com/auth/gmail.readonly",
-      "https://www.googleapis.com/auth/spreadsheets",
-      "https://www.googleapis.com/auth/calendar"
-    ].join(" ");
+    /*************************************************************************
+     * CONFIGURATION & PRECONDITIONS (NO CLIENT SECRET IN CLIENT CODE)
+     *************************************************************************/
+    const CONFIG = {
+      CLIENT_ID: "236934264025-7hpn1b177ah46hsqpj47rvciu9koo21a.apps.googleusercontent.com",
+      SCOPES: [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/calendar"
+      ].join(" "),
+      MASTER_SHEET_NAME: "Package Delivery Tracker Master",
+      TIMEZONE: "America/New_York",
+      STORAGE_KEYS: {
+        SHEET_ID: "pdt_master_spreadsheet_id_v1",
+        TRACKER_CACHE: "pdt_tracker_rows_cache_v1",
+        FOLLOWUP_CACHE: "pdt_followup_rows_cache_v1",
+        LAST_SYNC: "pdt_last_sync_ts_v1"
+      },
+      REGISTERED_CALENDARS: [
+        "Family",
+        "Tim's Calendar",
+        "alvaneyll@gmail.com",
+        "Holidays in United States",
+        "Christian Holidays"
+      ]
+    };
 
-    const DEFAULT_SHEET_ID = "1hvs7O-YbPutm7KLPh0J2YXrcvwtjCp4RhEy6NNWlors";
-    const FAMILY_CAL_ID = "family01961630430663445453@group.calendar.google.com";
-    const TIME_ZONE = "America/New_York";
+    /*************************************************************************
+     * APPLICATION STATE (ALWAYS DEFAULTS TO FAMILY CALENDAR ON STARTUP)
+     *************************************************************************/
+    const state = {
+      accessToken: null,
+      tokenExpiry: 0,
+      tokenClient: null,
+      spreadsheetId: localStorage.getItem(CONFIG.STORAGE_KEYS.SHEET_ID) || "",
+      activeCalendarName: "Family",
+      calendarMap: {},
+      trackerRows: [],
+      followUpRows: [],
+      lastSyncText: localStorage.getItem(CONFIG.STORAGE_KEYS.LAST_SYNC) || "Manual Sync Pending"
+    };
 
-    let tokenClient = null;
-    let accessToken = null;
-    let spreadsheetId = localStorage.getItem("pdt_master_sheet_id") || DEFAULT_SHEET_ID;
-    let activeCalendarId = localStorage.getItem("pdt_active_calendar_id") || FAMILY_CAL_ID;
-
-    let packages = [];
-    let followUps = [];
-    let lastSyncTimestampStr = "";
-
+    /*************************************************************************
+     * INITIALIZATION (ZERO AUTOMATIC ORDER LOOKUPS ON LOAD)
+     *************************************************************************/
     window.addEventListener("DOMContentLoaded", () => {
-      const calSel = document.getElementById("calendarSelect");
-      if (calSel && activeCalendarId) {
-        calSel.value = activeCalendarId;
-      }
+      updateBannerDateTitle();
+      enforceDefaultFamilyCalendar();
+      loadLocalCacheIfAny();
       updateSheetBadge();
+      updatePrintOrientation();
+
+      document.addEventListener("click", (e) => {
+        const wrap = document.getElementById("calDropdownWrap");
+        if (wrap && !wrap.contains(e.target)) {
+          document.getElementById("calDropdownMenu").classList.remove("open");
+        }
+      });
+
+      window.addEventListener("beforeprint", applyOnePagePrintScale);
+      window.addEventListener("afterprint", resetPrintScale);
     });
+
+    function updateBannerDateTitle() {
+      const now = new Date();
+      const monthYear = now.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+        timeZone: CONFIG.TIMEZONE
+      });
+      document.getElementById("trackerTitle").textContent = `${monthYear} Package Delivery Tracker`;
+    }
+
+    function enforceDefaultFamilyCalendar() {
+      state.activeCalendarName = "Family";
+      document.getElementById("activeCalLabel").textContent = "Family";
+      document.getElementById("modalCalName").textContent = "Family";
+      document.querySelectorAll(".cal-option").forEach((btn) => {
+        const isFam = btn.dataset.calName === "Family";
+        btn.classList.toggle("active", isFam);
+        btn.querySelectorAll("span")[1].textContent = isFam ? "✓" : "";
+      });
+      updateBannerMeta();
+    }
+
+    function loadLocalCacheIfAny() {
+      try {
+        const tCache = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.TRACKER_CACHE) || "[]");
+        const fCache = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.FOLLOWUP_CACHE) || "[]");
+        if (Array.isArray(tCache)) state.trackerRows = tCache;
+        if (Array.isArray(fCache)) state.followUpRows = fCache;
+      } catch (_) {}
+      renderAll();
+    }
+
+    function saveLocalCache() {
+      localStorage.setItem(CONFIG.STORAGE_KEYS.TRACKER_CACHE, JSON.stringify(state.trackerRows));
+      localStorage.setItem(CONFIG.STORAGE_KEYS.FOLLOWUP_CACHE, JSON.stringify(state.followUpRows));
+      localStorage.setItem(CONFIG.STORAGE_KEYS.LAST_SYNC, state.lastSyncText);
+    }
 
     function setStatus(msg) {
       document.getElementById("statusPill").textContent = msg;
@@ -602,906 +1029,404 @@
 
     function updateSheetBadge() {
       const badge = document.getElementById("sheetBadge");
-      if (spreadsheetId) {
-        badge.textContent = "Sheet: " + spreadsheetId.slice(0, 10) + "...";
+      if (state.spreadsheetId) {
+        badge.textContent = `Sheet: ${state.spreadsheetId.slice(0, 10)}…`;
+        badge.title = `Connected Master Sheet ID: ${state.spreadsheetId}`;
       } else {
         badge.textContent = "Sheet: Not Connected";
       }
     }
 
-    function onCalendarChange() {
-      activeCalendarId = document.getElementById("calendarSelect").value;
-      localStorage.setItem("pdt_active_calendar_id", activeCalendarId);
-      renderAll();
+    function updateBannerMeta() {
+      const activeCount = state.trackerRows.filter((r) => !r.rcvd).length;
+      document.getElementById("bannerMeta").textContent =
+        `Active Calendar: ${state.activeCalendarName} • ${state.lastSyncText} (${activeCount} Active Orders)`;
     }
 
-    function handleAuthClick() {
+    /*************************************************************************
+     * GOOGLE IDENTITY SERVICES (GIS) OAUTH 2.0 SIGN-IN
+     *************************************************************************/
+    function handleSignIn() {
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        setStatus("Google Identity library still loading—try again in 1 second.");
+        setStatus("Google Identity script still loading—retry in 2s.");
         return;
       }
-      if (!tokenClient) {
-        tokenClient = google.accounts.oauth2.initTokenClient({
-          client_id: CLIENT_ID,
-          scope: SCOPES,
-          callback: async (resp) => {
-            if (resp.error) {
-              setStatus("Auth error: " + resp.error);
+      if (!state.tokenClient) {
+        state.tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: CONFIG.CLIENT_ID,
+          scope: CONFIG.SCOPES,
+          hint: "barbourfam61@gmail.com",
+          callback: async (tokenResponse) => {
+            if (tokenResponse.error) {
+              setStatus(`Auth error: ${tokenResponse.error}`);
               return;
             }
-            accessToken = resp.access_token;
-            document.getElementById("btnAuth").textContent = "Signed In \u2713";
-            document.getElementById("btnSheetSetup").disabled = false;
-            document.getElementById("btnNewEntry").disabled = false;
-            document.getElementById("btnNewFollowUp").disabled = false;
+            state.accessToken = tokenResponse.access_token;
+            state.tokenExpiry = Date.now() + (Number(tokenResponse.expires_in || 3500) * 1000);
+            document.getElementById("btnSignIn").textContent = "Signed In ✓";
+            document.getElementById("btnMasterSheet").disabled = false;
             document.getElementById("btnSyncNow").disabled = false;
-            document.getElementById("btnDeleteDelivered").disabled = false;
-            updateSheetBadge();
-            // Guardrail: Read existing rows from Master Sheet only; NO Gmail/Calendar auto-lookups on load
-            if (spreadsheetId) {
+            setStatus("Signed in • Ready (no auto-lookups executed)");
+
+            await resolveRegisteredCalendars();
+
+            if (state.spreadsheetId) {
               await loadFromMasterSheet();
             } else {
-              setStatus("Signed in • Ready (no auto-lookups executed)");
+              openSheetSetupModal();
             }
           }
         });
       }
-      tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+      state.tokenClient.requestAccessToken({ prompt: state.accessToken ? "" : "consent" });
+    }
+
+    async function ensureValidToken() {
+      if (state.accessToken && Date.now() < state.tokenExpiry - 30000) {
+        return state.accessToken;
+      }
+      return new Promise((resolve, reject) => {
+        if (!state.tokenClient) {
+          reject(new Error("Please click 'Sign In with Google' first."));
+          return;
+        }
+        state.tokenClient.callback = (resp) => {
+          if (resp.error) {
+            reject(new Error(resp.error));
+          } else {
+            state.accessToken = resp.access_token;
+            state.tokenExpiry = Date.now() + (Number(resp.expires_in || 3500) * 1000);
+            resolve(state.accessToken);
+          }
+        };
+        state.tokenClient.requestAccessToken({ prompt: "" });
+      });
     }
 
     async function gapiFetch(url, options = {}) {
-      if (!accessToken) throw new Error("Not signed in");
-      const headers = Object.assign({}, options.headers || {}, {
-        "Authorization": "Bearer " + accessToken,
-        "Content-Type": "application/json"
-      });
-      const res = await fetch(url, Object.assign({}, options, { headers }));
+      const token = await ensureValidToken();
+      const headers = Object.assign(
+        {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        options.headers || {}
+      );
+      const res = await fetch(url, { ...options, headers });
       if (!res.ok) {
         const errText = await res.text();
-        throw new Error(`HTTP ${res.status}: ${errText}`);
+        throw new Error(`API ${res.status}: ${errText}`);
       }
       return res.json();
     }
 
-    /* =========================================================================
-       IDENTIFIER & TEXT PARSING HELPERS
-       ========================================================================= */
-    function normalizeToken(val) {
-      return String(val || "").trim().toLowerCase().replace(/^#+/, "");
+    /*************************************************************************
+     * STICKY CALENDAR SELECTOR
+     *************************************************************************/
+    function toggleCalDropdown(e) {
+      e.stopPropagation();
+      document.getElementById("calDropdownMenu").classList.toggle("open");
     }
 
-    function isValidOrderOrTrackingToken(tok) {
-      const clean = normalizeToken(tok);
-      if (!clean || clean.length < 4) return false;
-      const ignored = ["awaiting dispatch", "pending", "n/a", "none", "tbd", "unknown"];
-      return !ignored.includes(clean);
-    }
-
-    function textContainsExactIdentifier(haystack, token) {
-      if (!isValidOrderOrTrackingToken(token)) return false;
-      const cleanHaystack = String(haystack || "").toLowerCase();
-      const escaped = normalizeToken(token).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(`(?:^|[^a-z0-9])#?${escaped}(?:$|[^a-z0-9])`, "i");
-      return regex.test(cleanHaystack);
-    }
-
-    function countVendorOccurrences(vendorName) {
-      const target = normalizeToken(vendorName);
-      if (!target) return 0;
-      return packages.filter(p => normalizeToken(p.vendor) === target).length;
-    }
-
-    function decodeBase64Url(data) {
-      if (!data) return "";
-      try {
-        const b64 = data.replace(/-/g, "+").replace(/_/g, "/");
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-      } catch (e) {
-        return "";
-      }
-    }
-
-    function extractPlainBodyFromPayload(payload) {
-      if (!payload) return "";
-      let text = "";
-      if (payload.mimeType === "text/plain" && payload.body && payload.body.data) {
-        text += decodeBase64Url(payload.body.data) + "\n";
-      } else if (payload.mimeType === "text/html" && payload.body && payload.body.data) {
-        const html = decodeBase64Url(payload.body.data);
-        text += html.replace(/<style[\s\S]*?<\/style>/gi, " ")
-                    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-                    .replace(/<[^>]+>/g, " ")
-                    .replace(/&nbsp;/gi, " ")
-                    .replace(/&amp;/gi, "&")
-                    .replace(/\s+/g, " ") + "\n";
-      }
-      if (Array.isArray(payload.parts)) {
-        for (const part of payload.parts) {
-          text += extractPlainBodyFromPayload(part);
-        }
-      }
-      return text;
-    }
-
-    function getHeader(headers, name) {
-      if (!Array.isArray(headers)) return "";
-      const h = headers.find(x => String(x.name || "").toLowerCase() === name.toLowerCase());
-      return h ? String(h.value || "") : "";
-    }
-
-    function isSystemNotificationOrNonOrderEmail(fromHeader, subject) {
-      const fromLow = String(fromHeader || "").toLowerCase();
-      const subjLow = String(subject || "").toLowerCase().trim();
-      if (fromLow.includes("calendar-notification@google.com")) return true;
-      if (fromLow.includes("noreply@google.com") && subjLow.startsWith("notification:")) return true;
-      if (subjLow.startsWith("notification:")) return true;
-      if (subjLow.startsWith("reminder:")) return true;
-      return false;
-    }
-
-    function shortenVendor(fromHeader, subject, body) {
-      const combined = `${fromHeader} ${subject}`.toLowerCase();
-      if (combined.includes("amazon")) return "Amazon";
-      if (combined.includes("ebay")) return "eBay";
-      if (combined.includes("hope rings") || combined.includes("hoperings")) return "Hope Rings";
-      if (combined.includes("gunmag")) return "GunMag Warehouse";
-      if (combined.includes("smith & wesson") || combined.includes("smith-wesson")) return "Smith & Wesson";
-      if (combined.includes("palmetto")) return "PSA";
-      if (combined.includes("midwayusa")) return "MidwayUSA";
-      if (combined.includes("brownells")) return "Brownells";
-      if (combined.includes("walmart")) return "Walmart";
-      if (combined.includes("target")) return "Target";
-      if (combined.includes("home depot")) return "Home Depot";
-      if (combined.includes("lowe's") || combined.includes("lowes")) return "Lowe's";
-
-      const displayMatch = fromHeader.match(/^"?([^"<@]+)"?\s*</);
-      if (displayMatch) {
-        let name = displayMatch[1].trim()
-          .replace(/\b(orders?|shipping|support|store|shop|team|notifications?|no-?reply|customer service|info)\b/gi, "")
-          .replace(/\s+/g, " ").trim();
-        if (name.length >= 2) return name.slice(0, 22);
-      }
-      const domMatch = fromHeader.match(/@([a-z0-9-]+)\./i);
-      if (domMatch) {
-        const d = domMatch[1];
-        return d.charAt(0).toUpperCase() + d.slice(1, 20);
-      }
-      return "Vendor";
-    }
-
-    function extractOrderNumber(subject, body) {
-      const text = `${subject}\n${body}`;
-      const patterns = [
-        /order\s*(?:number|no\.?|id|#)\s*[:#-]?\s*([A-Z0-9]{2,4}-\d{6,8}-\d{6,8})/i,
-        /order\s*(?:number|no\.?|id|#)\s*[:#-]?\s*(\d{2}-\d{5}-\d{5})/i,
-        /order\s*(?:number|no\.?|id|#)\s*[:#-]?\s*#?([A-Z0-9-]{5,24})/i,
-        /(?:^|\s)#(\d{5,14})(?:\s|$|[.,;])/m
-      ];
-      const stopWords = new Set(["confirmation", "confirmed", "shipped", "status", "update", "details", "summary", "receipt", "invoice", "tracking", "number"]);
-      for (const rx of patterns) {
-        const m = text.match(rx);
-        if (m && m[1]) {
-          const cand = m[1].trim().replace(/^#+/, "");
-          if (!stopWords.has(cand.toLowerCase()) && /\d/.test(cand) && cand.length >= 4) {
-            return cand;
-          }
-        }
-      }
-      return "";
-    }
-
-    function extractTrackingAndCarrier(subject, body) {
-      const text = `${subject}\n${body}`;
-      let carrier = "";
-      let tracking = "";
-
-      const upsMatch = text.match(/\b(1Z[0-9A-Z]{16})\b/i);
-      const uspsMatch = text.match(/\b(9[2345]\d{18,22})\b/);
-      const fourPxMatch = text.match(/\b(4PX\d{12,18}[A-Z]{0,2})\b/i);
-      const fedexLabelMatch = text.match(/fedex[^\n]{0,40}?\b(\d{12}|\d{15}|\d{20})\b/i);
-      const genericTrkMatch = text.match(/tracking\s*(?:number|no\.?|#)?\s*[:#-]?\s*([A-Z0-9]{10,30})\b/i);
-
-      if (upsMatch) {
-        carrier = "UPS";
-        tracking = upsMatch[1].toUpperCase();
-      } else if (fourPxMatch) {
-        carrier = "4PX / USPS";
-        tracking = fourPxMatch[1].toUpperCase();
-      } else if (uspsMatch) {
-        carrier = "USPS";
-        tracking = uspsMatch[1];
-      } else if (fedexLabelMatch) {
-        carrier = "FedEx";
-        tracking = fedexLabelMatch[1];
-      } else if (genericTrkMatch && /\d{6,}/.test(genericTrkMatch[1])) {
-        tracking = genericTrkMatch[1].toUpperCase();
-      }
-
-      if (!carrier) {
-        if (/\busps\b|postal service|first class|ground advantage|priority mail/i.test(text)) carrier = "USPS";
-        else if (/\bfedex\b/i.test(text)) carrier = "FedEx";
-        else if (/\bups\b/i.test(text)) carrier = "UPS";
-        else if (/\bdhl\b/i.test(text)) carrier = "DHL";
-        else if (/\bamazon\b/i.test(text)) carrier = "Amazon";
-      }
-
-      return { carrier: carrier || "Pending", tracking: tracking || "Awaiting dispatch" };
-    }
-
-    function extractShortItemAndQty(subject, body) {
-      let qty = 1;
-      const qtyMatch = body.match(/(?:qty|quantity)\s*[:#-]?\s*(\d{1,3})\b/i) ||
-                       subject.match(/\b(\d{1,2})\s*x\s+[A-Za-z]/i);
-      if (qtyMatch) qty = parseInt(qtyMatch[1], 10) || 1;
-
-      let desc = "";
-      const itemLine = body.match(/(?:item|product|description)\s*[:|-]\s*([^\n\r]{4,60})/i);
-      if (itemLine) {
-        desc = itemLine[1].trim();
-      } else {
-        desc = subject
-          .replace(/^(re:|fwd?:|order\s*(confirmation|confirmed|update|shipped|delivered)|your\s+order\s+(of|from|with|#)?|shipment\s+from|shipping\s+confirmation)\s*[:#-]*\s*/gi, "")
-          .replace(/#?[A-Z0-9-]{5,24}/g, "")
-          .replace(/\s+/g, " ")
-          .trim();
-      }
-      if (!desc || desc.length < 3) desc = "Order Item";
-      if (desc.length > 36) desc = desc.slice(0, 33).trim() + "...";
-      return { shortDesc: desc, qty };
-    }
-
-    function detectAnnaDestination(body) {
-      const norm = String(body || "").toLowerCase().replace(/\s+/g, " ");
-      const hasAnna = norm.includes("anna rhodes") || norm.includes("anna barbour");
-      const hasStreet = norm.includes("201 downs rd") || norm.includes("201 downs road");
-      const hasTown = norm.includes("hodges, sc") || norm.includes("29653");
-      if (hasAnna || hasStreet || hasTown) {
-        return { isAnna: true, destLabel: "Anna Rhodes (Hodges, SC)" };
-      }
-      return { isAnna: false, destLabel: "Dunn, NC" };
-    }
-
-    function parseEmailDateYMD(internalDateMs, dateHeader) {
-      const dt = internalDateMs ? new Date(Number(internalDateMs)) : new Date(dateHeader || Date.now());
-      if (isNaN(dt.getTime())) return new Date();
-      return dt;
-    }
-
-    function addDays(dateObj, days) {
-      const copy = new Date(dateObj.getTime());
-      copy.setDate(copy.getDate() + days);
-      return copy;
-    }
-
-    function toYMDInEST(dateObj) {
-      const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: TIME_ZONE,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).formatToParts(dateObj);
-      const y = parts.find(p => p.type === "year").value;
-      const m = parts.find(p => p.type === "month").value;
-      const d = parts.find(p => p.type === "day").value;
-      return `${y}-${m}-${d}`;
-    }
-
-    function formatDisplayDateFromYMD(ymd) {
-      const [y, m, d] = ymd.split("-").map(Number);
-      const dt = new Date(y, m - 1, d);
-      return dt.toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        year: "numeric"
+    function selectCalendar(calName) {
+      state.activeCalendarName = calName;
+      document.getElementById("activeCalLabel").textContent = calName;
+      document.getElementById("modalCalName").textContent = calName;
+      document.querySelectorAll(".cal-option").forEach((btn) => {
+        const match = btn.dataset.calName === calName;
+        btn.classList.toggle("active", match);
+        btn.querySelectorAll("span")[1].textContent = match ? "✓" : "";
       });
+      document.getElementById("calDropdownMenu").classList.remove("open");
+      updateBannerMeta();
+      setStatus(`Active calendar switched to: ${calName}`);
     }
 
-    function parseDeliveryDateFromText(text, refDateObj) {
-      const clean = String(text || "").replace(/\s+/g, " ");
-      const monthMap = {
-        jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
-        apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
-        aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10,
-        nov: 11, november: 11, dec: 12, december: 12
-      };
-
-      const m1 = clean.match(/(?:estimated\s+delivery|expected\s+(?:delivery|by)?|arriving|delivery\s+date|delivered\s+on)\s*[:|-]?\s*(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s+)?([a-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(20\d{2}))?/i);
-      if (m1) {
-        const mon = monthMap[m1[1].toLowerCase()];
-        const day = parseInt(m1[2], 10);
-        const year = m1[3] ? parseInt(m1[3], 10) : refDateObj.getFullYear();
-        if (mon && day >= 1 && day <= 31) {
-          const ymd = `${year}-${String(mon).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-          return { ymd, isPlaceholder: false };
-        }
-      }
-
-      const m2 = clean.match(/(?:estimated\s+delivery|expected|arriving|delivered)\s*[:|-]?\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/i);
-      if (m2) {
-        const ymd = `${m2[3]}-${String(parseInt(m2[1], 10)).padStart(2, "0")}-${String(parseInt(m2[2], 10)).padStart(2, "0")}`;
-        return { ymd, isPlaceholder: false };
-      }
-
-      return null;
-    }
-
-    function formatShortTime12(hourStr, minStr, ampmStr) {
-      let h = parseInt(hourStr, 10);
-      const m = parseInt(minStr || "0", 10);
-      const ap = ampmStr.toLowerCase();
-      return m > 0 ? `${h}:${String(m).padStart(2, "0")} ${ap}` : `${h} ${ap}`;
-    }
-
-    function to24HourTime(hourStr, minStr, ampmStr) {
-      let h = parseInt(hourStr, 10);
-      const m = parseInt(minStr || "0", 10);
-      const ap = ampmStr.toLowerCase();
-      if (ap === "pm" && h < 12) h += 12;
-      if (ap === "am" && h === 12) h = 0;
-      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`;
-    }
-
-    function getESTIsoOffset(ymd) {
-      const [y, m] = ymd.split("-").map(Number);
-      const isDST = m > 3 && m < 11;
-      return isDST ? "-04:00" : "-05:00";
-    }
-
-    function extractDeliveryWindowOrCutoff(text) {
-      const clean = String(text || "").replace(/\s+/g, " ");
-      const rangeMatch = clean.match(/(?:between\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:-|to|and)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
-      if (rangeMatch) {
-        return {
-          type: "window",
-          start24: to24HourTime(rangeMatch[1], rangeMatch[2], rangeMatch[3]),
-          end24: to24HourTime(rangeMatch[4], rangeMatch[5], rangeMatch[6])
-        };
-      }
-      const byMatch = clean.match(/\bby\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
-      if (byMatch) {
-        return {
-          type: "cutoff",
-          shortLabel: `by ${formatShortTime12(byMatch[1], byMatch[2], byMatch[3])}`
-        };
-      }
-      return null;
-    }
-
-    function extractDeliveryCompletionDetails(subject, body) {
-      const subjClean = String(subject || "").replace(/\s+/g, " ");
-      const bodyClean = String(body || "").replace(/\s+/g, " ");
-
-      // Require explicit carrier delivery confirmation phrases (avoids email footer "delivered to user@domain")
-      const explicitDeliveredRegex = /\b(?:your\s+(?:package|order|item|shipment)\s+(?:was|has\s+been)\s+delivered|status\s*:\s*delivered|delivered\s*,\s*(?:front|porch|mailbox|parcel|garage|side|reception|in\s+or\s+at)|delivered\s+on\s+(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/))\b/i;
-      const subjectDeliveredRegex = /\bdelivered\b/i;
-      const falseAlarmRegex = /\b(?:not\s+yet\s+delivered|undelivered|estimated\s+delivery|expected\s+delivery|scheduled\s+delivery|will\s+be\s+delivered|to\s+be\s+delivered)\b/i;
-
-      const isDelivered =
-        (subjectDeliveredRegex.test(subjClean) && !falseAlarmRegex.test(subjClean)) ||
-        explicitDeliveredRegex.test(bodyClean);
-
-      if (!isDelivered) return null;
-
-      const combined = `${subjClean}\n${bodyClean}`;
-      const dtMatch = combined.match(/delivered[^\n]{0,80}?((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:,?\s+20\d{2})?(?:\s+at\s+\d{1,2}:\d{2}\s*(?:am|pm))?|\d{1,2}\/\d{1,2}\/20\d{2}(?:\s+at\s+\d{1,2}:\d{2}\s*(?:am|pm))?)/i);
-
-      // Only match genuine physical drop-off locations (never email addresses or arbitrary prose)
-      const locMatch = combined.match(/\b(front\s+porch|front\s+door|back\s+porch|back\s+door|side\s+door|mailbox|parcel\s+locker|garage|porch|reception|mailroom|leasing\s+office|with\s+resident|handed\s+directly\s+to\s+resident)\b/i);
-
-      return {
-        deliveredDateTime: dtMatch ? dtMatch[1].trim() : "Confirmed via Gmail",
-        leftLocation: locMatch ? locMatch[1].trim() : "Not specified"
-      };
-    }
-
-    /* =========================================================================
-       CALENDAR TITLE, ATTENDEES & UPSERT HELPERS (NEVER DELETE CALENDAR EVENTS)
-       ========================================================================= */
-    function buildFormattedEventTitle({ carrier, vendor, shortDesc, qty, cutoffSuffix, isDelivered }) {
-      const method = carrier && carrier !== "Pending" ? carrier : "Pending";
-      const base = `(${method}) ${vendor} - ${shortDesc} (${qty})`;
-      const withCutoff = cutoffSuffix ? `${base} ${cutoffSuffix}` : base;
-      return isDelivered ? `✅️ ${withCutoff}` : withCutoff;
-    }
-
-    function buildAttendeesList(isAnna) {
-      const list = [
-        { displayName: "Timothy Barbour", email: "barbourfam61@gmail.com", optional: true },
-        { displayName: "Jane Barbour", email: "jfgbarbour@gmail.com", optional: true }
-      ];
-      if (isAnna) {
-        list.push({ displayName: "Anna Barbour", email: "amr822@yahoo.com", optional: true });
-      }
-      return list;
-    }
-
-    function findBestMatchingCalendarEvent(pkg, events) {
-      const orderTok = normalizeToken(pkg.order);
-      const trkTok = normalizeToken(pkg.tracking);
-      const vendorTok = normalizeToken(pkg.vendor);
-
-      if (isValidOrderOrTrackingToken(orderTok)) {
-        const byOrder = events.find(ev => textContainsExactIdentifier(`${ev.summary || ""} ${ev.description || ""}`, orderTok));
-        if (byOrder) return { event: byOrder, matchedBy: "order" };
-      }
-
-      if (isValidOrderOrTrackingToken(trkTok)) {
-        const byTrk = events.find(ev => textContainsExactIdentifier(`${ev.summary || ""} ${ev.description || ""}`, trkTok));
-        if (byTrk) return { event: byTrk, matchedBy: "tracking" };
-      }
-
-      if (vendorTok && countVendorOccurrences(pkg.vendor) === 1) {
-        const byVendor = events.find(ev => {
-          const blob = `${ev.summary || ""} ${ev.description || ""}`.toLowerCase();
-          if (!blob.includes(vendorTok)) return false;
-          const otherOrderMatch = blob.match(/(?:order\s*#?|#)\s*([a-z0-9-]{4,})/i);
-          if (otherOrderMatch && isValidOrderOrTrackingToken(orderTok)) {
-            if (normalizeToken(otherOrderMatch[1]) !== orderTok) return false;
-          }
-          return true;
-        });
-        if (byVendor) return { event: byVendor, matchedBy: "vendor_unique" };
-      }
-
-      return null;
-    }
-
-    function formatCalendarEventDate(ev) {
-      const raw = (ev.start && (ev.start.date || ev.start.dateTime)) || "";
-      if (!raw) return "";
-      const datePart = raw.slice(0, 10);
-      const [y, m, d] = datePart.split("-").map(Number);
-      if (!y || !m || !d) return "";
-      const dt = new Date(y, m - 1, d);
-      return dt.toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      });
-    }
-
-    async function createFamilyCalendarEvent({ ymd, title, description, isAnna, windowInfo }) {
-      const nextDayYmd = toYMDInEST(addDays(new Date(`${ymd}T12:00:00`), 1));
-      const offset = getESTIsoOffset(ymd);
-      const payload = {
-        summary: title,
-        description: description,
-        attendees: buildAttendeesList(isAnna),
-        start: windowInfo && windowInfo.type === "window"
-          ? { dateTime: `${ymd}T${windowInfo.start24}${offset}`, timeZone: TIME_ZONE }
-          : { date: ymd },
-        end: windowInfo && windowInfo.type === "window"
-          ? { dateTime: `${ymd}T${windowInfo.end24}${offset}`, timeZone: TIME_ZONE }
-          : { date: nextDayYmd }
-      };
-      return gapiFetch(
-        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(activeCalendarId)}/events?sendUpdates=none`,
-        { method: "POST", body: JSON.stringify(payload) }
-      );
-    }
-
-    async function patchFamilyCalendarEvent(eventId, patchBody) {
-      return gapiFetch(
-        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(activeCalendarId)}/events/${encodeURIComponent(eventId)}?sendUpdates=none`,
-        { method: "PATCH", body: JSON.stringify(patchBody) }
-      );
-    }
-
-    /* =========================================================================
-       MASTER GOOGLE SHEET READ / WRITE
-       ========================================================================= */
-    async function loadFromMasterSheet() {
-      if (!spreadsheetId) return;
-      setStatus("Loading rows from Master Sheet...");
+    async function resolveRegisteredCalendars() {
       try {
-        const trkRes = await gapiFetch(
-          `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Tracker!A2:I200`
-        );
-        const fuRes = await gapiFetch(
-          `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/FollowUp!A2:D200`
-        );
-
-        packages = (trkRes.values || [])
-          .filter(r => r.some(cell => String(cell || "").trim() !== ""))
-          .map(r => ({
-            rcvd: String(r[0] || "").toUpperCase() === "TRUE",
-            expectedDate: r[1] || "",
-            vendor: r[2] || "",
-            items: r[3] || "",
-            order: r[4] || "",
-            carrier: r[5] || "",
-            tracking: r[6] || "",
-            destination: r[7] || "",
-            notes: r[8] || ""
-          }));
-
-        followUps = (fuRes.values || [])
-          .filter(r => r.some(cell => String(cell || "").trim() !== ""))
-          .map(r => ({
-            priority: r[0] || "Medium",
-            vendorOrder: r[1] || "",
-            issue: r[2] || "",
-            action: r[3] || ""
-          }));
-
-        renderAll(Boolean(lastSyncTimestampStr));
-        setStatus(`Loaded ${packages.length} packages from Master Sheet`);
+        const data = await gapiFetch("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=100");
+        const items = data.items || [];
+        const map = {};
+        for (const cal of items) {
+          const summary = (cal.summary || "").trim();
+          const summaryOverride = (cal.summaryOverride || "").trim();
+          if (summary) map[summary.toLowerCase()] = cal.id;
+          if (summaryOverride) map[summaryOverride.toLowerCase()] = cal.id;
+          if (cal.id) map[cal.id.toLowerCase()] = cal.id;
+        }
+        state.calendarMap = map;
       } catch (err) {
-        setStatus("Sheet load error: " + err.message);
+        console.warn("Calendar list fetch warning:", err);
       }
     }
 
-    async function saveAllToMasterSheet() {
-      if (!spreadsheetId) return;
-      const trkRows = packages.map(p => [
-        p.rcvd ? true : false,
-        p.expectedDate,
-        p.vendor,
-        p.items,
-        p.order,
-        p.carrier,
-        p.tracking,
-        p.destination,
-        p.notes
-      ]);
-
-      const fuRows = followUps.map(f => [
-        f.priority,
-        f.vendorOrder,
-        f.issue,
-        f.action
-      ]);
-
-      await gapiFetch(
-        `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Tracker!A2:I200:clear`,
-        { method: "POST", body: JSON.stringify({}) }
-      );
-      if (trkRows.length > 0) {
-        await gapiFetch(
-          `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Tracker!A2:I${trkRows.length + 1}?valueInputOption=USER_ENTERED`,
-          { method: "PUT", body: JSON.stringify({ values: trkRows }) }
-        );
-      }
-
-      await gapiFetch(
-        `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/FollowUp!A2:D200:clear`,
-        { method: "POST", body: JSON.stringify({}) }
-      );
-      if (fuRows.length > 0) {
-        await gapiFetch(
-          `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/FollowUp!A2:D${fuRows.length + 1}?valueInputOption=USER_ENTERED`,
-          { method: "PUT", body: JSON.stringify({ values: fuRows }) }
-        );
-      }
+    function getActiveCalendarId() {
+      const key = state.activeCalendarName.toLowerCase();
+      if (state.calendarMap[key]) return state.calendarMap[key];
+      if (key === "tim's calendar" || key === "alvaneyll@gmail.com") return "primary";
+      return "primary";
     }
 
-    /* =========================================================================
-       30-DAY GMAIL DISCOVERY + FULL RECONCILIATION SYNC
-       ========================================================================= */
-    async function syncNow() {
-      if (!accessToken) return;
-      if (!spreadsheetId) {
-        openSheetModal();
-        return;
-      }
-      setStatus("Scanning Gmail (30d) + Family Calendar + Master Sheet...");
+    /*************************************************************************
+     * 1-CLICK MASTER GOOGLE SHEET SETUP & INITIALIZATION
+     *************************************************************************/
+    function openSheetSetupModal() {
+      document.getElementById("manualSheetIdInput").value = state.spreadsheetId || "";
+      document.getElementById("sheetSetupModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    async function connectManualSheetId() {
+      const raw = document.getElementById("manualSheetIdInput").value.trim();
+      if (!raw) return;
+      const match = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const sheetId = match ? match[1] : raw;
+      state.spreadsheetId = sheetId;
+      localStorage.setItem(CONFIG.STORAGE_KEYS.SHEET_ID, sheetId);
+      updateSheetBadge();
+      closeModal("sheetSetupModal");
+      setStatus("Connected Master Sheet ID • Loading existing rows...");
+      await ensureSheetTabsAndHeaders();
+      await loadFromMasterSheet();
+    }
+
+    async function createOrFindMasterSheet(forceCreateNew) {
       try {
-        // 1. Always load latest rows from Master Sheet first (retains all Rcvd=TRUE rows for duplicate check)
+        setStatus(forceCreateNew ? "Creating Package Delivery Tracker Master..." : "Checking Master Sheet...");
+        if (!forceCreateNew && state.spreadsheetId) {
+          await ensureSheetTabsAndHeaders();
+          await loadFromMasterSheet();
+          closeModal("sheetSetupModal");
+          return;
+        }
+
+        const createPayload = {
+          properties: {
+            title: CONFIG.MASTER_SHEET_NAME,
+            timeZone: CONFIG.TIMEZONE
+          },
+          sheets: [
+            { properties: { title: "Tracker", gridProperties: { frozenRowCount: 1 } } },
+            { properties: { title: "FollowUp", gridProperties: { frozenRowCount: 1 } } }
+          ]
+        };
+
+        const created = await gapiFetch("https://sheets.googleapis.com/v4/spreadsheets", {
+          method: "POST",
+          body: JSON.stringify(createPayload)
+        });
+
+        state.spreadsheetId = created.spreadsheetId;
+        localStorage.setItem(CONFIG.STORAGE_KEYS.SHEET_ID, state.spreadsheetId);
+        updateSheetBadge();
+
+        await writeFixedSchemaHeaders();
+        closeModal("sheetSetupModal");
+        setStatus("Created & initialized Package Delivery Tracker Master ✓");
         await loadFromMasterSheet();
-
-        // 2. Fetch Family Calendar events in active window
-        const timeMin = encodeURIComponent("2026-11-01T00:00:00Z");
-        const timeMax = encodeURIComponent("2027-03-01T23:59:59Z");
-        const calData = await gapiFetch(
-          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(activeCalendarId)}/events?timeMin=${timeMin}&timeMax=${timeMax}&singleEvents=true&maxResults=150`
-        );
-        const events = calData.items || [];
-
-        let sheetDirty = false;
-        let newOrdersCount = 0;
-
-        // 3. Scan last 30 days of Gmail for new orders with explicit Order # (excluding Calendar notifications)
-        const inboxQuery = encodeURIComponent(
-          `newer_than:30d (order OR shipped OR tracking OR delivery OR invoice) -from:calendar-notification@google.com -subject:"Notification:" -category:promotions -category:social`
-        );
-        const listRes = await gapiFetch(
-          `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${inboxQuery}&maxResults=40`
-        );
-        const msgStubs = listRes.messages || [];
-
-        const fullMsgs = [];
-        for (const stub of msgStubs) {
-          const msg = await gapiFetch(
-            `https://gmail.googleapis.com/gmail/v1/users/me/messages/${stub.id}?format=full`
-          );
-          fullMsgs.push(msg);
-        }
-        fullMsgs.sort((a, b) => Number(a.internalDate || 0) - Number(b.internalDate || 0));
-
-        for (const msg of fullMsgs) {
-          const headers = (msg.payload && msg.payload.headers) || [];
-          const subject = getHeader(headers, "Subject");
-          const fromHeader = getHeader(headers, "From");
-          const dateHeader = getHeader(headers, "Date");
-
-          if (isSystemNotificationOrNonOrderEmail(fromHeader, subject)) continue;
-
-          const body = extractPlainBodyFromPayload(msg.payload);
-          const combinedText = `${subject}\n${body}`;
-
-          const orderNum = extractOrderNumber(subject, body);
-          if (!isValidOrderOrTrackingToken(orderNum)) continue;
-
-          const { carrier, tracking } = extractTrackingAndCarrier(subject, body);
-          const orderTok = normalizeToken(orderNum);
-          const trkTok = normalizeToken(tracking);
-
-          // Skip creating duplicate if Order # or Tracking # already exists in Master Sheet (even if Rcvd = TRUE)
-          const existingPkg = packages.find(p =>
-            normalizeToken(p.order) === orderTok ||
-            (isValidOrderOrTrackingToken(trkTok) && normalizeToken(p.tracking) === trkTok)
-          );
-
-          const emailDateObj = parseEmailDateYMD(msg.internalDate, dateHeader);
-          const parsedDate = parseDeliveryDateFromText(combinedText, emailDateObj);
-          const windowInfo = extractDeliveryWindowOrCutoff(combinedText);
-          const deliveredInfo = extractDeliveryCompletionDetails(subject, body);
-          const subjectHasCheck = subject.includes("✅") || subject.includes("✅️");
-
-          if (!existingPkg) {
-            const vendor = shortenVendor(fromHeader, subject, body);
-            const { shortDesc, qty } = extractShortItemAndQty(subject, body);
-            const { isAnna, destLabel } = detectAnnaDestination(body);
-
-            const targetYmd = parsedDate
-              ? parsedDate.ymd
-              : toYMDInEST(addDays(emailDateObj, 7));
-            const expectedDateDisplay = parsedDate
-              ? formatDisplayDateFromYMD(targetYmd)
-              : `${formatDisplayDateFromYMD(targetYmd)} (Est. Placeholder)`;
-
-            const isRcvd = Boolean(deliveredInfo || subjectHasCheck);
-            const cutoffSuffix = windowInfo && windowInfo.type === "cutoff" ? windowInfo.shortLabel : "";
-            const calTitle = buildFormattedEventTitle({
-              carrier,
-              vendor,
-              shortDesc,
-              qty,
-              cutoffSuffix,
-              isDelivered: isRcvd
-            });
-
-            let calDesc = `Order #${orderNum} | Vendor: ${vendor} | Item: ${shortDesc} (${qty}) | Carrier: ${carrier} | Tracking: ${tracking} | Destination: ${destLabel}`;
-            if (deliveredInfo) {
-              calDesc += `\nDelivery Method: ${carrier}\nDelivery Date & Time: ${deliveredInfo.deliveredDateTime}\nLeft At: ${deliveredInfo.leftLocation}`;
-            }
-
-            const createdEv = await createFamilyCalendarEvent({
-              ymd: targetYmd,
-              title: calTitle,
-              description: calDesc,
-              isAnna,
-              windowInfo
-            });
-            if (createdEv && createdEv.id) events.push(createdEv);
-
-            const newRow = {
-              rcvd: isRcvd,
-              expectedDate: expectedDateDisplay,
-              vendor,
-              items: `${qty}x ${shortDesc}`,
-              order: orderNum,
-              carrier,
-              tracking,
-              destination: destLabel,
-              notes: deliveredInfo
-                ? `Delivered (${carrier}) ${deliveredInfo.deliveredDateTime}; Left: ${deliveredInfo.leftLocation}`
-                : `Imported from Gmail (${formatDisplayDateFromYMD(toYMDInEST(emailDateObj))}); ${carrier === "Pending" ? "awaiting dispatch" : "in transit"}.`
-            };
-            packages.push(newRow);
-            sheetDirty = true;
-            newOrdersCount++;
-          } else if (!existingPkg.rcvd) {
-            let rowChanged = false;
-            const calMatch = findBestMatchingCalendarEvent(existingPkg, events);
-            const matchedEv = calMatch ? calMatch.event : null;
-
-            if (carrier && carrier !== "Pending" && existingPkg.carrier !== carrier) {
-              existingPkg.carrier = carrier;
-              rowChanged = true;
-            }
-            if (isValidOrderOrTrackingToken(tracking) && !isValidOrderOrTrackingToken(existingPkg.tracking)) {
-              existingPkg.tracking = tracking;
-              rowChanged = true;
-            }
-            if (parsedDate) {
-              const newDateDisp = formatDisplayDateFromYMD(parsedDate.ymd);
-              if (existingPkg.expectedDate !== newDateDisp) {
-                existingPkg.expectedDate = newDateDisp;
-                rowChanged = true;
-              }
-            }
-            if (deliveredInfo || subjectHasCheck) {
-              existingPkg.rcvd = true;
-              const delNote = deliveredInfo
-                ? `Delivered (${existingPkg.carrier}) ${deliveredInfo.deliveredDateTime}; Left: ${deliveredInfo.leftLocation}`
-                : "Marked Delivered via Gmail";
-              if (!existingPkg.notes.includes(delNote)) {
-                existingPkg.notes = `${existingPkg.notes} | ${delNote}`;
-              }
-              rowChanged = true;
-            }
-
-            if (matchedEv) {
-              const patch = {};
-              let evNeedsPatch = false;
-              const { qty } = extractShortItemAndQty(existingPkg.items, existingPkg.items);
-              const cutoffSuffix = windowInfo && windowInfo.type === "cutoff" ? windowInfo.shortLabel : "";
-              const targetSummary = buildFormattedEventTitle({
-                carrier: existingPkg.carrier,
-                vendor: existingPkg.vendor,
-                shortDesc: existingPkg.items.replace(/^\d+x\s*/i, ""),
-                qty,
-                cutoffSuffix,
-                isDelivered: existingPkg.rcvd
-              });
-
-              if (existingPkg.rcvd && !(matchedEv.summary || "").startsWith("✅")) {
-                patch.summary = targetSummary;
-                evNeedsPatch = true;
-              } else if (cutoffSuffix && !(matchedEv.summary || "").includes(cutoffSuffix)) {
-                patch.summary = `${matchedEv.summary} ${cutoffSuffix}`;
-                evNeedsPatch = true;
-              }
-
-              if (windowInfo && windowInfo.type === "window" && matchedEv.start && matchedEv.start.date) {
-                const evYmd = matchedEv.start.date;
-                const offset = getESTIsoOffset(evYmd);
-                patch.start = { dateTime: `${evYmd}T${windowInfo.start24}${offset}`, timeZone: TIME_ZONE };
-                patch.end = { dateTime: `${evYmd}T${windowInfo.end24}${offset}`, timeZone: TIME_ZONE };
-                evNeedsPatch = true;
-              }
-
-              if (parsedDate && matchedEv.start && matchedEv.start.date && matchedEv.start.date !== parsedDate.ymd) {
-                const nextDay = toYMDInEST(addDays(new Date(`${parsedDate.ymd}T12:00:00`), 1));
-                patch.start = { date: parsedDate.ymd };
-                patch.end = { date: nextDay };
-                evNeedsPatch = true;
-              }
-
-              if (deliveredInfo) {
-                const appendBlock = `\nDelivery Method: ${existingPkg.carrier}\nDelivery Date & Time: ${deliveredInfo.deliveredDateTime}\nLeft At: ${deliveredInfo.leftLocation}`;
-                if (!(matchedEv.description || "").includes("Delivery Date & Time:")) {
-                  patch.description = `${matchedEv.description || ""}${appendBlock}`;
-                  evNeedsPatch = true;
-                }
-              }
-
-              if (evNeedsPatch) {
-                await patchFamilyCalendarEvent(matchedEv.id, patch);
-              }
-            }
-
-            if (rowChanged) sheetDirty = true;
-          }
-        }
-
-        // 4. Reconcile active (unreceived) rows against Family Calendar (including ✅️ prefix check)
-        for (const pkg of packages) {
-          if (pkg.rcvd) continue;
-          const calMatch = findBestMatchingCalendarEvent(pkg, events);
-          if (!calMatch) continue;
-
-          const ev = calMatch.event;
-          const evSummary = ev.summary || "";
-
-          if (evSummary.includes("✅") || evSummary.includes("✅️")) {
-            pkg.rcvd = true;
-            if (!/delivered/i.test(pkg.notes)) {
-              pkg.notes = `${pkg.notes} | Marked received via Calendar ✅️`;
-            }
-            sheetDirty = true;
-            continue;
-          }
-
-          const calDateStr = formatCalendarEventDate(ev);
-          const isPlaceholder = /est\.\s*placeholder/i.test(pkg.expectedDate);
-          if (calDateStr && (!isPlaceholder || calMatch.matchedBy === "order")) {
-            const suffix = isPlaceholder && calMatch.matchedBy === "order" && /placeholder/i.test(evSummary)
-              ? " (Est. Placeholder)"
-              : "";
-            const nextDate = calDateStr + suffix;
-            if (pkg.expectedDate !== nextDate && !pkg.expectedDate.startsWith(calDateStr)) {
-              pkg.expectedDate = nextDate;
-              sheetDirty = true;
-            }
-          }
-        }
-
-        if (sheetDirty) {
-          await saveAllToMasterSheet();
-        }
-        lastSyncTimestampStr = new Date().toLocaleString("en-US", {
-          month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"
-        });
-        renderAll(true);
-        setStatus(
-          newOrdersCount > 0
-            ? `Sync complete (${newOrdersCount} new order(s) added to Sheet & Family Calendar)`
-            : "Sync complete (Family + Gmail + Master Sheet)"
-        );
       } catch (err) {
-        setStatus("Sync error: " + err.message);
+        setStatus(`Sheet setup error: ${err.message}`);
       }
     }
 
-    /* =========================================================================
-       PROTECTED DELETE DELIVERED WORKFLOW (SHEETS ONLY; CALENDAR NEVER DELETED)
-       ========================================================================= */
-    function openDeleteDeliveredModal() {
-      const deliveredRows = packages.filter(p => p.rcvd);
-      const listEl = document.getElementById("deliveredPurgeList");
-      const inputEl = document.getElementById("deleteConfirmInput");
-      const confirmBtn = document.getElementById("btnConfirmPurgeDelivered");
-
-      inputEl.value = "";
-      confirmBtn.disabled = true;
-
-      if (deliveredRows.length === 0) {
-        listEl.innerHTML = "<li>No orders are currently marked Received (<code>Rcvd = TRUE</code>).</li>";
-        inputEl.disabled = true;
-      } else {
-        inputEl.disabled = false;
-        listEl.innerHTML = deliveredRows.map(p =>
-          `<li><strong>${escapeHtml(p.vendor)}</strong> — Order #${escapeHtml(p.order)} (${escapeHtml(p.items)})</li>`
-        ).join("");
+    async function ensureSheetTabsAndHeaders() {
+      if (!state.spreadsheetId) return;
+      const meta = await gapiFetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}?fields=sheets.properties.title`
+      );
+      const titles = (meta.sheets || []).map((s) => s.properties.title);
+      const requests = [];
+      if (!titles.includes("Tracker")) {
+        requests.push({ addSheet: { properties: { title: "Tracker", gridProperties: { frozenRowCount: 1 } } } });
       }
-
-      document.getElementById("deleteDeliveredModal").classList.add("open");
+      if (!titles.includes("FollowUp")) {
+        requests.push({ addSheet: { properties: { title: "FollowUp", gridProperties: { frozenRowCount: 1 } } } });
+      }
+      if (requests.length > 0) {
+        await gapiFetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}:batchUpdate`,
+          { method: "POST", body: JSON.stringify({ requests }) }
+        );
+      }
+      await writeFixedSchemaHeaders();
     }
 
-    function onDeleteConfirmInput() {
-      const val = document.getElementById("deleteConfirmInput").value.trim();
-      const hasDelivered = packages.some(p => p.rcvd);
-      document.getElementById("btnConfirmPurgeDelivered").disabled = !(hasDelivered && val === "DELETE");
+    async function writeFixedSchemaHeaders() {
+      const trackerHeaders = [[
+        "Rcvd",
+        "Expected Date",
+        "Vendor",
+        "Item(s)",
+        "Order #",
+        "Carrier",
+        "Tracking #",
+        "Destination",
+        "Status & Delivery Notes"
+      ]];
+      const followUpHeaders = [[
+        "Priority",
+        "Vendor / Order #",
+        "Issue / Stale Reason",
+        "Next Action"
+      ]];
+
+      await gapiFetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values:batchUpdate`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            valueInputOption: "USER_ENTERED",
+            data: [
+              { range: "Tracker!A1:I1", values: trackerHeaders },
+              { range: "FollowUp!A1:D1", values: followUpHeaders }
+            ]
+          })
+        }
+      );
     }
 
-    async function executeDeleteDelivered() {
-      const val = document.getElementById("deleteConfirmInput").value.trim();
-      if (val !== "DELETE") return;
-
-      const beforeCount = packages.length;
-      packages = packages.filter(p => !p.rcvd);
-      const removedCount = beforeCount - packages.length;
-
-      closeModal("deleteDeliveredModal");
-      renderAll(Boolean(lastSyncTimestampStr));
+    async function loadFromMasterSheet() {
+      if (!state.spreadsheetId) return;
       try {
-        await saveAllToMasterSheet();
-        setStatus(`Purged ${removedCount} delivered order(s) from Sheet (Calendar preserved)`);
+        const res = await gapiFetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values:batchGet?ranges=Tracker!A2:I500&ranges=FollowUp!A2:D200`
+        );
+        const valueRanges = res.valueRanges || [];
+        const trackerValues = (valueRanges[0] && valueRanges[0].values) || [];
+        const followUpValues = (valueRanges[1] && valueRanges[1].values) || [];
+
+        state.trackerRows = trackerValues
+          .map((row, idx) => ({
+            rowNumber: idx + 2,
+            rcvd: String(row[0] || "").trim().toUpperCase() === "TRUE",
+            expectedDate: row[1] || "",
+            vendor: row[2] || "",
+            items: row[3] || "",
+            orderNum: row[4] || "",
+            carrier: row[5] || "",
+            trackingNum: row[6] || "",
+            destination: row[7] || "",
+            notes: row[8] || ""
+          }))
+          .filter((r) => r.vendor || r.items || r.orderNum || r.trackingNum);
+
+        state.followUpRows = followUpValues
+          .map((row, idx) => ({
+            rowNumber: idx + 2,
+            priority: row[0] || "MEDIUM",
+            vendorOrder: row[1] || "",
+            issue: row[2] || "",
+            nextAction: row[3] || ""
+          }))
+          .filter((r) => r.vendorOrder || r.issue || r.nextAction);
+
+        saveLocalCache();
+        renderAll();
+        setStatus(`Loaded ${state.trackerRows.length} packages from Master Sheet`);
       } catch (err) {
-        setStatus("Purge error: " + err.message);
+        setStatus(`Load error: ${err.message}`);
       }
     }
 
-    /* =========================================================================
-       RENDERING
-       ========================================================================= */
-    function buildTrackingLink(carrier, tracking) {
-      const clean = String(tracking || "").trim();
-      if (!isValidOrderOrTrackingToken(clean)) return escapeHtml(clean);
-      const c = String(carrier || "").toLowerCase();
-      let url = `https://www.google.com/search?q=${encodeURIComponent(clean)}`;
-      if (c.includes("fedex")) url = `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(clean)}`;
-      else if (c.includes("ups")) url = `https://www.ups.com/track?tracknum=${encodeURIComponent(clean)}`;
-      else if (c.includes("4px")) url = `https://track.4px.com/#/result/0/${encodeURIComponent(clean)}`;
-      else if (c.includes("usps")) url = `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(clean)}`;
-      return `<a class="trk-link" href="${url}" target="_blank" rel="noopener">${escapeHtml(clean)}</a>`;
+    async function persistFullTablesToSheet() {
+      if (!state.spreadsheetId || !state.accessToken) return;
+      await gapiFetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values:batchClear`,
+        {
+          method: "POST",
+          body: JSON.stringify({ ranges: ["Tracker!A2:I500", "FollowUp!A2:D200"] })
+        }
+      );
+
+      const data = [];
+      if (state.trackerRows.length > 0) {
+        const trackerMatrix = state.trackerRows.map((r, i) => {
+          r.rowNumber = i + 2;
+          return [
+            r.rcvd ? "TRUE" : "FALSE",
+            r.expectedDate,
+            r.vendor,
+            r.items,
+            r.orderNum,
+            r.carrier,
+            r.trackingNum,
+            r.destination,
+            r.notes
+          ];
+        });
+        data.push({ range: `Tracker!A2:I${trackerMatrix.length + 1}`, values: trackerMatrix });
+      }
+      if (state.followUpRows.length > 0) {
+        const followUpMatrix = state.followUpRows.map((f, i) => {
+          f.rowNumber = i + 2;
+          return [f.priority, f.vendorOrder, f.issue, f.nextAction];
+        });
+        data.push({ range: `FollowUp!A2:D${followUpMatrix.length + 1}`, values: followUpMatrix });
+      }
+      if (data.length > 0) {
+        await gapiFetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values:batchUpdate`,
+          {
+            method: "POST",
+            body: JSON.stringify({ valueInputOption: "USER_ENTERED", data })
+          }
+        );
+      }
+    }
+
+    /*************************************************************************
+     * CARRIER TRACKING URL BUILDER (SCREEN ONLY; STRIPPED IN @media print)
+     *************************************************************************/
+    function buildTrackingUrl(carrier, tracking) {
+      const trk = (tracking || "").trim();
+      if (!trk || /awaiting|pending|none|n\/a/i.test(trk)) return null;
+      const clean = trk.replace(/\s+/g, "");
+      const c = (carrier || "").toLowerCase();
+
+      if (c.includes("ups") || /^1Z[0-9A-Z]{16}$/i.test(clean)) {
+        return `https://www.ups.com/track?tracknum=${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("fedex")) {
+        return `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("usps") || c.includes("pitney") || /^(92|93|94|95)\d{18,22}$/.test(clean)) {
+        return `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("4px")) {
+        return `https://track.4px.com/#/result/0/${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("dhl")) {
+        return `https://www.dhl.com/us-en/home/tracking.html?tracking-id=${encodeURIComponent(clean)}`;
+      }
+      if (c.includes("amazon") || /^TBA/i.test(clean)) {
+        return `https://track.amazon.com/tracking/${encodeURIComponent(clean)}`;
+      }
+      return `https://www.google.com/search?q=${encodeURIComponent(clean + " tracking")}`;
+    }
+
+    /*************************************************************************
+     * RENDERING & 4-BOX KPI RECALCULATION
+     *************************************************************************/
+    function renderAll() {
+      recalculateKpis();
+      renderTrackerTable();
+      renderFollowUpTable();
+      updateBannerMeta();
+    }
+
+    function recalculateKpis() {
+      const total = state.trackerRows.length;
+      const received = state.trackerRows.filter((r) => r.rcvd).length;
+      const remaining = total - received;
+      const pct = total > 0 ? Math.round((received / total) * 100) : 0;
+
+      document.getElementById("kpiTotal").textContent = String(total);
+      document.getElementById("kpiReceived").textContent = String(received);
+      document.getElementById("kpiRemaining").textContent = String(remaining);
+      document.getElementById("kpiRate").textContent = `${pct}%`;
     }
 
     function escapeHtml(str) {
@@ -1512,267 +1437,777 @@
         .replace(/"/g, "&quot;");
     }
 
-    function renderAll(wasSynced = false) {
-      const total = packages.length;
-      const rcvd = packages.filter(p => p.rcvd).length;
-      const rem = total - rcvd;
-      const rate = total > 0 ? Math.round((rcvd / total) * 100) : 0;
-
-      document.getElementById("kpiTotal").textContent = total;
-      document.getElementById("kpiRcvd").textContent = rcvd;
-      document.getElementById("kpiRem").textContent = rem;
-      document.getElementById("kpiRate").textContent = rate + "%";
-
-      const calLabel = activeCalendarId === FAMILY_CAL_ID ? "Family" : "Primary";
-      const syncStamp = lastSyncTimestampStr || new Date().toLocaleString("en-US", {
-        month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"
-      });
-      document.getElementById("bannerMeta").textContent = (wasSynced || lastSyncTimestampStr)
-        ? `Active Calendar: ${calLabel} • Reconciled ${calLabel} & Gmail – Updated ${syncStamp} (${rem} Active Orders)`
-        : `Active Calendar: ${calLabel} • Loaded from Master Sheet (${rem} Active Orders)`;
-
+    function renderTrackerTable() {
       const tbody = document.getElementById("trackerBody");
-      if (packages.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:18px; color:#5e6c84;">
-          No packages loaded. Use <strong>+ New Entry</strong> or <strong>Sync Now</strong> after signing in.
-        </td></tr>`;
-      } else {
-        tbody.innerHTML = packages.map((p, idx) => `
-          <tr class="${p.rcvd ? "received" : ""}">
-            <td style="text-align:center;">
-              <input type="checkbox" ${p.rcvd ? "checked" : ""} onchange="toggleReceived(${idx}, this.checked)" />
-            </td>
-            <td>${escapeHtml(p.expectedDate)}</td>
-            <td><strong>${escapeHtml(p.vendor)}</strong></td>
-            <td>${escapeHtml(p.items)}</td>
-            <td>${escapeHtml(p.order)}</td>
-            <td>${escapeHtml(p.carrier)}</td>
-            <td>${buildTrackingLink(p.carrier, p.tracking)}</td>
-            <td>${escapeHtml(p.destination)}</td>
-            <td>${escapeHtml(p.notes)}</td>
-            <td class="col-edit" style="text-align:center;">
-              <button class="btn-mini" onclick="openPackageModal(${idx})">Edit</button>
-            </td>
-          </tr>
-        `).join("");
-      }
-
-      const fbody = document.getElementById("followUpBody");
-      if (followUps.length === 0) {
-        fbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:14px; color:#5e6c84;">
-          No follow-up items recorded.
-        </td></tr>`;
-      } else {
-        fbody.innerHTML = followUps.map((f, idx) => `
+      if (!state.trackerRows.length) {
+        tbody.innerHTML = `
           <tr>
-            <td><strong>${escapeHtml(f.priority)}</strong></td>
-            <td><strong>${escapeHtml(f.vendorOrder)}</strong></td>
-            <td>${escapeHtml(f.issue)}</td>
-            <td>${escapeHtml(f.action)}</td>
-            <td class="col-edit" style="text-align:center;">
-              <button class="btn-mini" onclick="openFollowUpModal(${idx})">Edit</button>
+            <td colspan="10" class="center" style="padding: 16px; color: #64748b;">
+              No packages loaded. Use <strong>+ New Entry</strong> or <strong>Sync Now</strong> after signing in.
             </td>
-          </tr>
-        `).join("");
-      }
-    }
-
-    async function toggleReceived(idx, checked) {
-      packages[idx].rcvd = checked;
-      renderAll(Boolean(lastSyncTimestampStr));
-      try {
-        await saveAllToMasterSheet();
-        setStatus("Updated Master Sheet");
-      } catch (err) {
-        setStatus("Save error: " + err.message);
-      }
-    }
-
-    /* =========================================================================
-       MODALS & MANUAL ENTRY
-       ========================================================================= */
-    function openSheetModal() { document.getElementById("sheetModal").classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-    async function createMasterSheet() {
-      setStatus("Creating Master Google Sheet...");
-      try {
-        const created = await gapiFetch("https://sheets.googleapis.com/v4/spreadsheets", {
-          method: "POST",
-          body: JSON.stringify({
-            properties: { title: "Package Delivery Tracker Master" },
-            sheets: [
-              { properties: { title: "Tracker" } },
-              { properties: { title: "FollowUp" } }
-            ]
-          })
-        });
-        spreadsheetId = created.spreadsheetId;
-        localStorage.setItem("pdt_master_sheet_id", spreadsheetId);
-
-        await gapiFetch(
-          `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Tracker!A1:I1?valueInputOption=USER_ENTERED`,
-          {
-            method: "PUT",
-            body: JSON.stringify({
-              values: [["Rcvd", "Expected Date", "Vendor", "Item(s)", "Order #", "Carrier", "Tracking #", "Destination", "Status & Delivery Notes"]]
-            })
-          }
-        );
-        await gapiFetch(
-          `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/FollowUp!A1:D1?valueInputOption=USER_ENTERED`,
-          {
-            method: "PUT",
-            body: JSON.stringify({
-              values: [["Priority", "Vendor / Order #", "Issue / Stale Reason", "Next Action"]]
-            })
-          }
-        );
-
-        updateSheetBadge();
-        closeModal("sheetModal");
-        await loadFromMasterSheet();
-      } catch (err) {
-        setStatus("Create Sheet error: " + err.message);
-      }
-    }
-
-    async function connectManualSheet() {
-      const raw = document.getElementById("manualSheetInput").value.trim();
-      const match = raw.match(/[-\w]{25,}/);
-      if (!match) {
-        setStatus("Invalid Spreadsheet ID or URL.");
+          </tr>`;
         return;
       }
-      spreadsheetId = match[0];
-      localStorage.setItem("pdt_master_sheet_id", spreadsheetId);
-      updateSheetBadge();
-      closeModal("sheetModal");
-      await loadFromMasterSheet();
+
+      tbody.innerHTML = state.trackerRows
+        .map((row, idx) => {
+          const url = buildTrackingUrl(row.carrier, row.trackingNum);
+          const trkEsc = escapeHtml(row.trackingNum);
+          const trackingCellHtml = url
+            ? `<a class="tracking-link" href="${url}" target="_blank" rel="noopener noreferrer">${trkEsc}</a><span class="tracking-plain">${trkEsc}</span>`
+            : `<span>${trkEsc}</span>`;
+
+          return `
+            <tr class="${row.rcvd ? "row-rcvd" : ""}">
+              <td class="center no-strike col-rcvd">
+                <input type="checkbox" class="rcvd-checkbox" ${row.rcvd ? "checked" : ""} onchange="toggleRcvdCheckbox(${idx}, this.checked)" />
+              </td>
+              <td class="col-date">${escapeHtml(row.expectedDate)}</td>
+              <td class="col-vendor"><strong>${escapeHtml(row.vendor)}</strong></td>
+              <td class="col-items">${escapeHtml(row.items)}</td>
+              <td class="col-order">${escapeHtml(row.orderNum)}</td>
+              <td class="col-carrier">${escapeHtml(row.carrier)}</td>
+              <td class="col-tracking">${trackingCellHtml}</td>
+              <td class="col-dest">${escapeHtml(row.destination)}</td>
+              <td class="col-notes">${escapeHtml(row.notes)}</td>
+              <td class="center no-strike col-actions">
+                <div class="row-actions">
+                  <button class="mini-btn" onclick="openEntryModal(${idx})" title="Edit Row">Edit</button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join("");
     }
 
-    function openPackageModal(idx = -1) {
-      document.getElementById("pkgEditIndex").value = idx;
-      const isEdit = idx >= 0;
-      document.getElementById("pkgModalTitle").textContent = isEdit ? "Edit Package Entry" : "Add Package Entry";
-      document.getElementById("btnDeletePkg").style.display = isEdit ? "inline-flex" : "none";
-
-      const p = isEdit ? packages[idx] : {
-        rcvd: false, expectedDate: "", vendor: "", items: "", order: "", carrier: "", tracking: "", destination: "Dunn, NC", notes: ""
-      };
-      document.getElementById("pkgVendor").value = p.vendor;
-      document.getElementById("pkgOrder").value = p.order;
-      document.getElementById("pkgItems").value = p.items;
-      document.getElementById("pkgDate").value = p.expectedDate;
-      document.getElementById("pkgDest").value = p.destination;
-      document.getElementById("pkgCarrier").value = p.carrier;
-      document.getElementById("pkgTracking").value = p.tracking;
-      document.getElementById("pkgNotes").value = p.notes;
-      document.getElementById("pkgRcvd").checked = p.rcvd;
-      document.getElementById("packageModal").classList.add("open");
-    }
-
-    async function manualLookupForModal() {
-      const order = document.getElementById("pkgOrder").value.trim();
-      const trk = document.getElementById("pkgTracking").value.trim();
-      const vendor = document.getElementById("pkgVendor").value.trim();
-      const terms = [];
-      if (isValidOrderOrTrackingToken(order)) terms.push(`"${normalizeToken(order)}"`);
-      if (isValidOrderOrTrackingToken(trk)) terms.push(`"${normalizeToken(trk)}"`);
-      if (terms.length === 0 && vendor) terms.push(`"${vendor}"`);
-      if (terms.length === 0) {
-        setStatus("Enter Order #, Tracking #, or Vendor first.");
+    function renderFollowUpTable() {
+      const tbody = document.getElementById("followUpBody");
+      if (!state.followUpRows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="center" style="padding: 10px; color: #64748b;">
+              No follow-up items recorded.
+            </td>
+          </tr>`;
         return;
       }
-      setStatus("Running manual Gmail lookup...");
+
+      tbody.innerHTML = state.followUpRows
+        .map(
+          (row, idx) => `
+          <tr>
+            <td><strong>${escapeHtml(row.priority)}</strong></td>
+            <td><strong>${escapeHtml(row.vendorOrder)}</strong></td>
+            <td>${escapeHtml(row.issue)}</td>
+            <td>${escapeHtml(row.nextAction)}</td>
+            <td class="center col-actions">
+              <button class="mini-btn" onclick="openFollowUpModal(${idx})">Edit</button>
+            </td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    /*************************************************************************
+     * RCVD CHECKBOX SYNC & DELETE DELIVERED
+     *************************************************************************/
+    async function toggleRcvdCheckbox(index, isChecked) {
+      const row = state.trackerRows[index];
+      if (!row) return;
+      row.rcvd = isChecked;
+      saveLocalCache();
+      renderAll();
+
       try {
-        const q = encodeURIComponent(`(${terms.join(" OR ")}) newer_than:60d`);
-        const list = await gapiFetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=3`);
-        if (list.messages && list.messages.length > 0) {
-          const msg = await gapiFetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${list.messages[0].id}?format=metadata`);
-          document.getElementById("pkgNotes").value = msg.snippet || "";
-          setStatus("Manual Gmail lookup populated notes.");
-        } else {
-          setStatus("No matching Gmail threads found.");
+        if (state.spreadsheetId && state.accessToken) {
+          const sheetRow = row.rowNumber || index + 2;
+          await gapiFetch(
+            `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A${sheetRow}?valueInputOption=USER_ENTERED`,
+            {
+              method: "PUT",
+              body: JSON.stringify({ values: [[isChecked ? "TRUE" : "FALSE"]] })
+            }
+          );
         }
+
+        if (state.accessToken) {
+          await syncCalendarReceivedPrefix(row, isChecked);
+        }
+        setStatus(`Updated Rcvd=${isChecked ? "TRUE" : "FALSE"} for ${row.vendor} (Sheet + ${state.activeCalendarName} Calendar)`);
       } catch (err) {
-        setStatus("Lookup error: " + err.message);
+        setStatus(`Rcvd sync warning: ${err.message}`);
       }
     }
 
-    async function savePackageEntry() {
-      const idx = parseInt(document.getElementById("pkgEditIndex").value, 10);
+    async function deleteDeliveredRows() {
+      const before = state.trackerRows.length;
+      const kept = state.trackerRows.filter((r) => !r.rcvd);
+      if (kept.length === before) {
+        setStatus("No delivered (checked) rows to remove.");
+        return;
+      }
+      state.trackerRows = kept;
+      saveLocalCache();
+      renderAll();
+      try {
+        await persistFullTablesToSheet();
+        setStatus(`Removed ${before - kept.length} delivered row(s) from Sheet.`);
+      } catch (err) {
+        setStatus(`Delete delivered sync error: ${err.message}`);
+      }
+    }
+
+    async function syncCalendarReceivedPrefix(row, isChecked) {
+      const calId = getActiveCalendarId();
+      const query = encodeURIComponent(row.orderNum || row.vendor);
+      const listRes = await gapiFetch(
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${query}&singleEvents=true&maxResults=15`
+      );
+      const events = listRes.items || [];
+      const matches = events.filter((ev) => eventMatchesRow(ev, row));
+
+      for (const target of matches) {
+        const summary = (target.summary || "").trim();
+        const cleanSummary = summary.replace(/^(?:✅️|✅|✓)\s*/u, "");
+        const updatedSummary = isChecked ? `✅️${cleanSummary}` : cleanSummary;
+        if (updatedSummary !== summary) {
+          await gapiFetch(
+            `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(target.id)}`,
+            {
+              method: "PATCH",
+              body: JSON.stringify({ summary: updatedSummary })
+            }
+          );
+        }
+      }
+    }
+
+    function eventMatchesRow(ev, row) {
+      const hay = `${ev.summary || ""} ${ev.description || ""}`.toLowerCase();
+      if (row.orderNum && hay.includes(row.orderNum.toLowerCase())) return true;
+      if (row.trackingNum && !/awaiting|pending/i.test(row.trackingNum) && hay.includes(row.trackingNum.toLowerCase())) return true;
+      const v = (row.vendor || "").toLowerCase().replace(/\(.*?\)/g, "").trim();
+      return v.length >= 4 && hay.includes(v);
+    }
+
+    /*************************************************************************
+     * + NEW ENTRY MODAL & MANUAL GMAIL / CALENDAR LOOKUP (-from:me -category:promotions)
+     *************************************************************************/
+    function openEntryModal(editIndex = -1) {
+      document.getElementById("editRowIndex").value = String(editIndex);
+      document.getElementById("lookupQueryInput").value = "";
+      document.getElementById("lookupResultsList").style.display = "none";
+      document.getElementById("lookupResultsList").innerHTML = "";
+      document.getElementById("lookupStatus").textContent =
+        "Lookup is strictly manual—nothing runs until you click Search Gmail & Calendar.";
+      document.getElementById("btnDeleteRow").style.display = editIndex >= 0 ? "inline-flex" : "none";
+
+      if (editIndex >= 0 && state.trackerRows[editIndex]) {
+        const r = state.trackerRows[editIndex];
+        document.getElementById("entryModalTitle").textContent = `Edit Package: ${r.vendor}`;
+        document.getElementById("fExpectedDate").value = r.expectedDate;
+        document.getElementById("fVendor").value = r.vendor;
+        document.getElementById("fItems").value = r.items;
+        document.getElementById("fOrderNum").value = r.orderNum;
+        document.getElementById("fCarrier").value = r.carrier;
+        document.getElementById("fTrackingNum").value = r.trackingNum;
+        document.getElementById("fDestination").value = r.destination || "Dunn, NC";
+        document.getElementById("fNotes").value = r.notes;
+        document.getElementById("fRcvd").checked = !!r.rcvd;
+      } else {
+        document.getElementById("entryModalTitle").textContent = "+ New Package Entry (Manual Gmail / Calendar Lookup)";
+        document.getElementById("entryForm").reset();
+        document.getElementById("fDestination").value = "Dunn, NC";
+        document.getElementById("fSyncCalendar").checked = true;
+      }
+
+      document.getElementById("entryModal").classList.add("open");
+    }
+
+    async function deleteCurrentEditingRow() {
+      const idx = Number(document.getElementById("editRowIndex").value);
+      if (idx < 0 || !state.trackerRows[idx]) return;
+      const removed = state.trackerRows.splice(idx, 1)[0];
+      saveLocalCache();
+      renderAll();
+      closeModal("entryModal");
+      try {
+        await persistFullTablesToSheet();
+        setStatus(`Deleted row: ${removed.vendor}`);
+      } catch (err) {
+        setStatus(`Delete row sync error: ${err.message}`);
+      }
+    }
+
+    async function runManualLookup() {
+      const q = document.getElementById("lookupQueryInput").value.trim();
+      if (!q) {
+        document.getElementById("lookupStatus").textContent = "Enter a partial Vendor, Order #, or Tracking # first.";
+        return;
+      }
+      if (!state.accessToken) {
+        document.getElementById("lookupStatus").textContent = "Sign in with Google first to search Gmail & Calendar.";
+        return;
+      }
+
+      const btn = document.getElementById("btnRunLookup");
+      btn.disabled = true;
+      document.getElementById("lookupStatus").textContent = `Searching Gmail & ${state.activeCalendarName} Calendar for "${q}"...`;
+
+      try {
+        const calId = getActiveCalendarId();
+        const gmailQuery = `${q} -from:me -category:promotions`;
+        const [gmailList, calList] = await Promise.all([
+          gapiFetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(gmailQuery)}&maxResults=8`),
+          gapiFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${encodeURIComponent(q)}&singleEvents=true&maxResults=10`)
+        ]);
+
+        const candidates = [];
+
+        // Collapse multi-day Calendar matches into a single candidate window
+        const calItems = calList.items || [];
+        if (calItems.length > 0) {
+          const mergedDate = mergeCalendarEventDates(calItems);
+          const latestEv = calItems[calItems.length - 1];
+          const combinedCalText = calItems.map((e) => `${e.summary || ""} ${e.description || ""}`).join(" ");
+          candidates.push({
+            source: `Calendar (${state.activeCalendarName})`,
+            title: calItems.length > 1 ? `${latestEv.summary} (${calItems.length} day window)` : (latestEv.summary || "Calendar Event"),
+            snippet: latestEv.description || "",
+            timestamp: Date.parse(latestEv.updated || latestEv.created || 0) || 0,
+            expectedDate: mergedDate,
+            vendor: extractVendorFromText(latestEv.summary || q, q),
+            items: extractItemFromText(latestEv.summary || ""),
+            orderNum: extractOrderNumber(combinedCalText),
+            carrier: extractCarrier(combinedCalText),
+            trackingNum: extractTrackingNumber(combinedCalText),
+            notes: `${latestEv.summary || ""} (${state.activeCalendarName})`
+          });
+        }
+
+        // Parse Gmail matches (newest first)
+        const msgs = gmailList.messages || [];
+        for (const m of msgs.slice(0, 6)) {
+          const msgDetail = await gapiFetch(
+            `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`
+          );
+          const headers = (msgDetail.payload && msgDetail.payload.headers) || [];
+          const subj = (headers.find((h) => h.name === "Subject") || {}).value || "(No Subject)";
+          const from = (headers.find((h) => h.name === "From") || {}).value || "";
+          const snip = msgDetail.snippet || "";
+          const combined = `${subj} ${snip}`;
+          const msgTs = Number(msgDetail.internalDate || 0);
+
+          candidates.push({
+            source: `Gmail (${formatShortDate(msgTs)})`,
+            title: subj,
+            snippet: snip,
+            timestamp: msgTs,
+            expectedDate: extractEtaDate(combined) || "",
+            vendor: extractVendorFromText(`${from} ${subj}`, q),
+            items: extractItemFromText(subj),
+            orderNum: extractOrderNumber(combined),
+            carrier: extractCarrier(combined),
+            trackingNum: extractTrackingNumber(combined),
+            notes: snip.slice(0, 160)
+          });
+        }
+
+        candidates.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        renderLookupCandidates(candidates);
+      } catch (err) {
+        document.getElementById("lookupStatus").textContent = `Lookup error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderLookupCandidates(candidates) {
+      const listEl = document.getElementById("lookupResultsList");
+      if (!candidates.length) {
+        listEl.style.display = "none";
+        document.getElementById("lookupStatus").textContent = "No matching Gmail messages or Calendar events found. Fill fields manually below.";
+        return;
+      }
+
+      window.__lookupCandidates = candidates;
+      document.getElementById("lookupStatus").textContent = `Found ${candidates.length} match(es) sorted newest-first — click a row to auto-populate fields:`;
+      listEl.innerHTML = candidates
+        .map(
+          (c, i) => `
+          <div class="match-item" onclick="applyLookupCandidate(${i})">
+            <strong>[${escapeHtml(c.source)}]</strong> ${escapeHtml(c.title)}<br/>
+            <span style="color:#475569;">${escapeHtml((c.snippet || "").slice(0, 120))}</span>
+          </div>`
+        )
+        .join("");
+      listEl.style.display = "block";
+    }
+
+    function applyLookupCandidate(idx) {
+      const c = (window.__lookupCandidates || [])[idx];
+      if (!c) return;
+      if (c.expectedDate) document.getElementById("fExpectedDate").value = c.expectedDate;
+      if (c.vendor) document.getElementById("fVendor").value = c.vendor;
+      if (c.items) document.getElementById("fItems").value = c.items;
+      if (c.orderNum) document.getElementById("fOrderNum").value = c.orderNum;
+      if (c.carrier) document.getElementById("fCarrier").value = c.carrier;
+      if (c.trackingNum) document.getElementById("fTrackingNum").value = c.trackingNum;
+      if (c.notes) document.getElementById("fNotes").value = c.notes;
+      document.getElementById("lookupStatus").textContent = `Auto-populated from ${c.source} — review and click Save.`;
+    }
+
+    /* Date & Extraction Helpers */
+    function mergeCalendarEventDates(events) {
+      const dates = events
+        .map((ev) => (ev.start && (ev.start.date || ev.start.dateTime)) || "")
+        .filter(Boolean)
+        .map((s) => s.slice(0, 10))
+        .sort();
+      const unique = [...new Set(dates)];
+      if (!unique.length) return "";
+      if (unique.length === 1) return formatIsoToDisplayDate(unique[0]);
+
+      const firstFmt = formatIsoToDisplayDate(unique[0]).replace(/,\s*20\d{2}$/, "");
+      const lastFmt = formatIsoToDisplayDate(unique[unique.length - 1]);
+      return `${firstFmt} – ${lastFmt}`;
+    }
+
+    function formatShortDate(ms) {
+      if (!ms) return "Unknown date";
+      return new Date(ms).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone: CONFIG.TIMEZONE
+      });
+    }
+
+    function formatIsoToDisplayDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: CONFIG.TIMEZONE
+      });
+    }
+
+    function extractVendorFromText(text, fallback) {
+      const paren = text.match(/\(([^)]+)\)/);
+      if (paren && !/order|est|placeholder|ship/i.test(paren[1])) {
+        return paren[1].trim();
+      }
+      const m = text.match(/^"?([^"<@]+)"?\s*</);
+      if (m && m[1].trim() && !/timothy\s+barbour/i.test(m[1])) return m[1].trim();
+      return fallback;
+    }
+
+    function extractItemFromText(subj) {
+      return subj.replace(/^(?:✅️|✅|✓)?\s*(?:USPS|UPS|FedEx|4PX|Amazon)?\s*\([^)]+\)\s*[-:]?\s*/i, "")
+        .replace(/^(Re:|Fwd:|Order Confirmation|Shipping Confirmation|Your .* order)\s*[:-]?\s*/i, "")
+        .slice(0, 80);
+    }
+
+    function extractOrderNumber(text) {
+      const m =
+        text.match(/\b(\d{3}-\d{7}-\d{7})\b/) ||
+        text.match(/\b([A-Z]{2,4}\d{5,10})\b/) ||
+        text.match(/(?:order\s*#?|#)\s*([A-Z0-9-]{5,20})/i);
+      return m ? m[1] : "";
+    }
+
+    function extractCarrier(text) {
+      if (/4px/i.test(text)) return "4PX / USPS";
+      if (/usps|pitney/i.test(text)) return "USPS";
+      if (/ups/i.test(text)) return "UPS";
+      if (/fedex/i.test(text)) return "FedEx";
+      if (/dhl/i.test(text)) return "DHL";
+      if (/amazon/i.test(text)) return "Amazon";
+      return "";
+    }
+
+    function extractTrackingNumber(text) {
+      const m =
+        text.match(/\b(1Z[0-9A-Z]{16})\b/i) ||
+        text.match(/\b((?:92|93|94|95)\d{18,22})\b/) ||
+        text.match(/\b(4PX[0-9A-Z]{10,18})\b/i) ||
+        text.match(/\b(\d{12}|\d{15}|\d{20})\b/);
+      return m ? m[1] : "";
+    }
+
+    function extractEtaDate(text) {
+      const m = text.match(/(?:arriving|delivery|expected|eta|by)[^\w]{1,12}((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)?[,\s]*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:,?\s+20\d{2})?)/i);
+      return m ? m[1].trim() : "";
+    }
+
+    /*************************************************************************
+     * SAVE PACKAGE ENTRY TO GOOGLE SHEETS + ACTIVE GOOGLE CALENDAR
+     *************************************************************************/
+    async function savePackageEntry(e) {
+      e.preventDefault();
+      const editIdx = Number(document.getElementById("editRowIndex").value);
+      const syncCal = document.getElementById("fSyncCalendar").checked;
+
       const entry = {
-        rcvd: document.getElementById("pkgRcvd").checked,
-        expectedDate: document.getElementById("pkgDate").value.trim(),
-        vendor: document.getElementById("pkgVendor").value.trim(),
-        items: document.getElementById("pkgItems").value.trim(),
-        order: document.getElementById("pkgOrder").value.trim(),
-        carrier: document.getElementById("pkgCarrier").value.trim(),
-        tracking: document.getElementById("pkgTracking").value.trim(),
-        destination: document.getElementById("pkgDest").value.trim(),
-        notes: document.getElementById("pkgNotes").value.trim()
+        rowNumber: editIdx >= 0 ? state.trackerRows[editIdx].rowNumber : state.trackerRows.length + 2,
+        rcvd: document.getElementById("fRcvd").checked,
+        expectedDate: document.getElementById("fExpectedDate").value.trim(),
+        vendor: document.getElementById("fVendor").value.trim(),
+        items: document.getElementById("fItems").value.trim(),
+        orderNum: document.getElementById("fOrderNum").value.trim(),
+        carrier: document.getElementById("fCarrier").value.trim(),
+        trackingNum: document.getElementById("fTrackingNum").value.trim(),
+        destination: document.getElementById("fDestination").value.trim(),
+        notes: document.getElementById("fNotes").value.trim()
       };
-      if (idx >= 0) packages[idx] = entry;
-      else packages.push(entry);
 
-      closeModal("packageModal");
-      renderAll(Boolean(lastSyncTimestampStr));
-      await saveAllToMasterSheet();
-      setStatus("Saved package to Master Sheet");
-    }
+      const rowValues = [[
+        entry.rcvd ? "TRUE" : "FALSE",
+        entry.expectedDate,
+        entry.vendor,
+        entry.items,
+        entry.orderNum,
+        entry.carrier,
+        entry.trackingNum,
+        entry.destination,
+        entry.notes
+      ]];
 
-    async function deletePackageEntry() {
-      const idx = parseInt(document.getElementById("pkgEditIndex").value, 10);
-      if (idx >= 0) {
-        packages.splice(idx, 1);
-        closeModal("packageModal");
-        renderAll(Boolean(lastSyncTimestampStr));
-        await saveAllToMasterSheet();
-        setStatus("Deleted package from Master Sheet");
+      if (editIdx >= 0) {
+        state.trackerRows[editIdx] = entry;
+      } else {
+        state.trackerRows.push(entry);
+      }
+
+      saveLocalCache();
+      renderAll();
+      closeModal("entryModal");
+
+      try {
+        if (state.spreadsheetId && state.accessToken) {
+          if (editIdx >= 0) {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A${entry.rowNumber}:I${entry.rowNumber}?valueInputOption=USER_ENTERED`,
+              { method: "PUT", body: JSON.stringify({ values: rowValues }) }
+            );
+          } else {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A:I:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+              { method: "POST", body: JSON.stringify({ values: rowValues }) }
+            );
+          }
+        }
+
+        if (syncCal && state.accessToken) {
+          await upsertCalendarEventForPackage(entry);
+        }
+
+        setStatus(`Saved ${entry.vendor} to Master Sheet${syncCal ? ` & ${state.activeCalendarName} Calendar` : ""}`);
+      } catch (err) {
+        setStatus(`Save error: ${err.message}`);
       }
     }
 
-    function openFollowUpModal(idx = -1) {
-      document.getElementById("fuEditIndex").value = idx;
-      const isEdit = idx >= 0;
-      document.getElementById("fuModalTitle").textContent = isEdit ? "Edit Follow-Up Item" : "Add Follow-Up Item";
-      document.getElementById("btnDeleteFu").style.display = isEdit ? "inline-flex" : "none";
+    async function upsertCalendarEventForPackage(entry) {
+      const calId = getActiveCalendarId();
+      const parsedDate = parseDisplayDateToIso(entry.expectedDate);
+      if (!parsedDate) return;
 
-      const f = isEdit ? followUps[idx] : { priority: "Medium", vendorOrder: "", issue: "", action: "" };
-      document.getElementById("fuPriority").value = f.priority;
-      document.getElementById("fuVendorOrder").value = f.vendorOrder;
-      document.getElementById("fuIssue").value = f.issue;
-      document.getElementById("fuAction").value = f.action;
+      const prefix = entry.rcvd ? "✅️" : "";
+      const summary = `${prefix}${entry.carrier ? entry.carrier + " " : ""}(${entry.vendor}) - ${entry.items}`;
+      const description = [
+        `Order #: ${entry.orderNum || "N/A"}`,
+        `Carrier: ${entry.carrier || "TBD"}`,
+        `Tracking #: ${entry.trackingNum || "Awaiting dispatch"}`,
+        `Destination: ${entry.destination}`,
+        `Notes: ${entry.notes}`
+      ].join("\n");
+
+      const nextDayIso = addOneDayIso(parsedDate);
+      const query = encodeURIComponent(entry.orderNum || entry.vendor);
+      const existing = await gapiFetch(
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${query}&singleEvents=true&maxResults=10`
+      );
+      const matches = (existing.items || []).filter((ev) => eventMatchesRow(ev, entry));
+
+      // Do not overwrite multi-day window events unless single event exists
+      if (matches.length > 1) return;
+
+      const eventBody = {
+        summary,
+        description,
+        start: { date: parsedDate },
+        end: { date: nextDayIso }
+      };
+
+      if (matches.length === 1) {
+        await gapiFetch(
+          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(matches[0].id)}`,
+          { method: "PATCH", body: JSON.stringify(eventBody) }
+        );
+      } else {
+        await gapiFetch(
+          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`,
+          { method: "POST", body: JSON.stringify(eventBody) }
+        );
+      }
+    }
+
+    function parseDisplayDateToIso(str) {
+      if (!str) return null;
+      const cleaned = str.replace(/\(.*?\)/gi, "").split("–")[0].split("-")[0].trim();
+      const withYear = /20\d{2}/.test(cleaned) ? cleaned : `${cleaned}, 2026`;
+      const d = new Date(withYear);
+      if (isNaN(d.getTime())) return null;
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function addOneDayIso(isoDate) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + 1));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    /*************************************************************************
+     * FOLLOW-UP & MONITORING MODAL
+     *************************************************************************/
+    function openFollowUpModal(editIndex = -1) {
+      document.getElementById("editFollowUpIndex").value = String(editIndex);
+      document.getElementById("btnDeleteFollowUp").style.display = editIndex >= 0 ? "inline-flex" : "none";
+      if (editIndex >= 0 && state.followUpRows[editIndex]) {
+        const f = state.followUpRows[editIndex];
+        document.getElementById("followUpModalTitle").textContent = "Edit Follow-Up Item";
+        document.getElementById("fuPriority").value = f.priority || "MEDIUM";
+        document.getElementById("fuVendorOrder").value = f.vendorOrder;
+        document.getElementById("fuIssue").value = f.issue;
+        document.getElementById("fuNextAction").value = f.nextAction;
+      } else {
+        document.getElementById("followUpModalTitle").textContent = "+ Follow-Up & Monitoring Item";
+        document.getElementById("followUpForm").reset();
+        document.getElementById("fuPriority").value = "MEDIUM";
+      }
       document.getElementById("followUpModal").classList.add("open");
     }
 
-    async function saveFollowUpEntry() {
-      const idx = parseInt(document.getElementById("fuEditIndex").value, 10);
-      const entry = {
+    async function deleteCurrentFollowUpRow() {
+      const idx = Number(document.getElementById("editFollowUpIndex").value);
+      if (idx < 0 || !state.followUpRows[idx]) return;
+      const removed = state.followUpRows.splice(idx, 1)[0];
+      saveLocalCache();
+      renderAll();
+      closeModal("followUpModal");
+      try {
+        await persistFullTablesToSheet();
+        setStatus(`Deleted follow-up: ${removed.vendorOrder}`);
+      } catch (err) {
+        setStatus(`Delete follow-up error: ${err.message}`);
+      }
+    }
+
+    async function saveFollowUpEntry(e) {
+      e.preventDefault();
+      const editIdx = Number(document.getElementById("editFollowUpIndex").value);
+      const item = {
+        rowNumber: editIdx >= 0 ? state.followUpRows[editIdx].rowNumber : state.followUpRows.length + 2,
         priority: document.getElementById("fuPriority").value,
         vendorOrder: document.getElementById("fuVendorOrder").value.trim(),
         issue: document.getElementById("fuIssue").value.trim(),
-        action: document.getElementById("fuAction").value.trim()
+        nextAction: document.getElementById("fuNextAction").value.trim()
       };
-      if (idx >= 0) followUps[idx] = entry;
-      else followUps.push(entry);
 
+      const values = [[item.priority, item.vendorOrder, item.issue, item.nextAction]];
+      if (editIdx >= 0) {
+        state.followUpRows[editIdx] = item;
+      } else {
+        state.followUpRows.push(item);
+      }
+
+      saveLocalCache();
+      renderAll();
       closeModal("followUpModal");
-      renderAll(Boolean(lastSyncTimestampStr));
-      await saveAllToMasterSheet();
-      setStatus("Saved follow-up to Master Sheet");
+
+      try {
+        if (state.spreadsheetId && state.accessToken) {
+          if (editIdx >= 0) {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/FollowUp!A${item.rowNumber}:D${item.rowNumber}?valueInputOption=USER_ENTERED`,
+              { method: "PUT", body: JSON.stringify({ values }) }
+            );
+          } else {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/FollowUp!A:D:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+              { method: "POST", body: JSON.stringify({ values }) }
+            );
+          }
+        }
+        setStatus(`Saved Follow-Up item: ${item.vendorOrder}`);
+      } catch (err) {
+        setStatus(`Follow-Up save error: ${err.message}`);
+      }
     }
 
-    async function deleteFollowUpEntry() {
-      const idx = parseInt(document.getElementById("fuEditIndex").value, 10);
-      if (idx >= 0) {
-        followUps.splice(idx, 1);
-        closeModal("followUpModal");
-        renderAll(Boolean(lastSyncTimestampStr));
-        await saveAllToMasterSheet();
-        setStatus("Deleted follow-up from Master Sheet");
+    /*************************************************************************
+     * EXPLICIT MANUAL "SYNC NOW" (TIMESTAMP-AWARE GMAIL + CALENDAR + SHEET)
+     *************************************************************************/
+    async function syncNow() {
+      if (!state.accessToken) {
+        setStatus("Sign in with Google before clicking Sync Now.");
+        return;
       }
+      if (!state.spreadsheetId) {
+        openSheetSetupModal();
+        return;
+      }
+
+      const btn = document.getElementById("btnSyncNow");
+      btn.disabled = true;
+      setStatus(`Reconciling Master Sheet with Gmail & ${state.activeCalendarName} Calendar...`);
+
+      try {
+        await loadFromMasterSheet();
+        const calId = getActiveCalendarId();
+
+        for (let i = 0; i < state.trackerRows.length; i++) {
+          const row = state.trackerRows[i];
+          if (row.rcvd) continue;
+
+          const cleanVendor = (row.vendor || "").replace(/\(.*?\)/g, "").trim();
+          const primaryId = row.orderNum || (row.trackingNum && !/awaiting|pending/i.test(row.trackingNum) ? row.trackingNum : cleanVendor);
+          if (!primaryId) continue;
+
+          // 1. Fetch Calendar matches & latest Calendar timestamp
+          const calRes = await gapiFetch(
+            `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${encodeURIComponent(primaryId)}&singleEvents=true&maxResults=10`
+          );
+          const calMatches = (calRes.items || []).filter((ev) => eventMatchesRow(ev, row));
+          let calUpdatedMs = 0;
+          let calMergedDate = "";
+          let calMarkedRcvd = false;
+
+          if (calMatches.length > 0) {
+            calMergedDate = mergeCalendarEventDates(calMatches);
+            for (const ev of calMatches) {
+              const u = Date.parse(ev.updated || ev.created || 0) || 0;
+              if (u > calUpdatedMs) calUpdatedMs = u;
+              if (/^(?:✅️|✅|✓)/u.test((ev.summary || "").trim())) calMarkedRcvd = true;
+            }
+          }
+
+          // 2. Fetch latest non-promo, non-sent Gmail message for this order/tracking
+          const gmailQuery = `"${primaryId}" -from:me -category:promotions`;
+          const gmailList = await gapiFetch(
+            `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(gmailQuery)}&maxResults=3`
+          );
+          let gmailUpdatedMs = 0;
+          let gmailEta = "";
+          let gmailTracking = "";
+          let gmailCarrier = "";
+          let gmailSnippet = "";
+          let gmailDelivered = false;
+
+          if ((gmailList.messages || []).length > 0) {
+            const topMsg = await gapiFetch(
+              `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(gmailList.messages[0].id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=Date`
+            );
+            const subj = ((topMsg.payload && topMsg.payload.headers) || []).find((h) => h.name === "Subject")?.value || "";
+            const combined = `${subj} ${topMsg.snippet || ""}`;
+            gmailUpdatedMs = Number(topMsg.internalDate || 0);
+            gmailEta = extractEtaDate(combined);
+            gmailTracking = extractTrackingNumber(combined);
+            gmailCarrier = extractCarrier(combined);
+            gmailSnippet = topMsg.snippet || "";
+            gmailDelivered = /\bdelivered\b/i.test(combined);
+          }
+
+          // 3. Apply precedence: newest timestamp wins
+          if (calMarkedRcvd || gmailDelivered) {
+            row.rcvd = true;
+          }
+
+          if (gmailUpdatedMs > calUpdatedMs && gmailUpdatedMs > 0) {
+            if (gmailTracking && /awaiting|pending/i.test(row.trackingNum)) {
+              row.trackingNum = gmailTracking;
+            }
+            if (gmailCarrier && (!row.carrier || row.carrier === "Pending")) {
+              row.carrier = gmailCarrier;
+            }
+            if (gmailEta) {
+              row.expectedDate = gmailEta;
+            }
+            if (gmailSnippet && !row.notes.includes(gmailSnippet.slice(0, 40))) {
+              row.notes = `${gmailSnippet.slice(0, 130)} (Gmail ${formatShortDate(gmailUpdatedMs)})`;
+            }
+            if (calMatches.length === 1 && gmailEta) {
+              await upsertCalendarEventForPackage(row);
+            }
+          } else if (calMergedDate && calUpdatedMs >= gmailUpdatedMs) {
+            const suffixMatch = row.expectedDate.match(/(\(.*?\))/);
+            const suffix = suffixMatch ? ` ${suffixMatch[1]}` : "";
+            row.expectedDate = `${calMergedDate}${suffix}`;
+          }
+        }
+
+        await persistFullTablesToSheet();
+
+        const stamp = new Date().toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: CONFIG.TIMEZONE
+        });
+        state.lastSyncText = `Reconciled ${state.activeCalendarName} & Gmail – Updated ${stamp}`;
+        saveLocalCache();
+        renderAll();
+        setStatus(`Sync complete (${state.activeCalendarName} + Gmail + Master Sheet)`);
+      } catch (err) {
+        setStatus(`Sync error: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /*************************************************************************
+     * 1-PAGE PRINT SCALING & ORIENTATION CONTROL (HP ENVY INSPIRE 7900)
+     *************************************************************************/
+    function updatePrintOrientation() {
+      const mode = document.getElementById("printOrientation").value;
+      const styleEl = document.getElementById("dynamic-page-style");
+      if (mode === "portrait") {
+        styleEl.textContent = `@page { size: 8.5in 11in; margin: 0.25in; }`;
+      } else {
+        styleEl.textContent = `@page { size: 11in 8.5in; margin: 0.25in; }`;
+      }
+    }
+
+    function applyOnePagePrintScale() {
+      updatePrintOrientation();
+      const mode = document.getElementById("printOrientation").value;
+      const printableHeightPx = mode === "portrait" ? 995 : 755;
+      const container = document.getElementById("sheetContainer");
+      container.style.setProperty("--print-scale", "1");
+
+      const contentHeight = container.scrollHeight;
+      if (contentHeight > printableHeightPx) {
+        const scale = Math.max(0.45, Number((printableHeightPx / contentHeight).toFixed(3)));
+        container.style.setProperty("--print-scale", String(scale));
+      }
+    }
+
+    function resetPrintScale() {
+      document.getElementById("sheetContainer").style.setProperty("--print-scale", "1");
+    }
+
+    function printOnePage() {
+      applyOnePagePrintScale();
+      window.print();
     }
   </script>
 </body>
