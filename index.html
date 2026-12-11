@@ -1988,3 +1988,393 @@
       if (/dhl/i.test(text)) return "DHL";
       if (/amazon/i.test(text)) return "Amazon";
       return "";
+    }
+
+    function extractTrackingNumber(text) {
+      const m =
+        text.match(/\b(1Z[0-9A-Z]{16})\b/i) ||
+        text.match(/\b((?:92|93|94|95)\d{18,22})\b/) ||
+        text.match(/\b(4PX[0-9A-Z]{10,18})\b/i) ||
+        text.match(/\b(\d{12}|\d{15}|\d{20})\b/);
+      return m ? m[1] : "";
+    }
+
+    function extractEtaDate(text) {
+      const m = text.match(/(?:arriving|delivery|expected|eta|by)[^\w]{1,12}((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)?[,\s]*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:,?\s+20\d{2})?)/i);
+      return m ? m[1].trim() : "";
+    }
+
+    async function savePackageEntry(e) {
+      e.preventDefault();
+      const editIdx = Number(document.getElementById("editRowIndex").value);
+      const syncCal = document.getElementById("fSyncCalendar").checked;
+
+      const entry = {
+        rowNumber: editIdx >= 0 ? state.trackerRows[editIdx].rowNumber : state.trackerRows.length + 2,
+        rcvd: document.getElementById("fRcvd").checked,
+        expectedDate: document.getElementById("fExpectedDate").value.trim(),
+        vendor: document.getElementById("fVendor").value.trim(),
+        items: document.getElementById("fItems").value.trim(),
+        orderNum: document.getElementById("fOrderNum").value.trim(),
+        carrier: document.getElementById("fCarrier").value.trim(),
+        trackingNum: document.getElementById("fTrackingNum").value.trim(),
+        destination: document.getElementById("fDestination").value.trim(),
+        notes: document.getElementById("fNotes").value.trim()
+      };
+
+      if (entry.rcvd) {
+        normalizeDeliveredRow(entry);
+      }
+
+      const rowValues = [[
+        entry.rcvd ? "TRUE" : "FALSE",
+        entry.expectedDate,
+        entry.vendor,
+        entry.items,
+        entry.orderNum,
+        entry.carrier,
+        entry.trackingNum,
+        entry.destination,
+        entry.notes
+      ]];
+
+      if (editIdx >= 0) {
+        state.trackerRows[editIdx] = entry;
+      } else {
+        state.trackerRows.push(entry);
+      }
+
+      saveLocalCache();
+      renderAll();
+      closeModal("entryModal");
+
+      try {
+        setSyncProgress(40, "syncing", `Saving ${entry.vendor}...`);
+        if (state.spreadsheetId && state.accessToken) {
+          if (editIdx >= 0) {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A${entry.rowNumber}:I${entry.rowNumber}?valueInputOption=USER_ENTERED`,
+              { method: "PUT", body: JSON.stringify({ values: rowValues }) }
+            );
+          } else {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/Tracker!A:I:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+              { method: "POST", body: JSON.stringify({ values: rowValues }) }
+            );
+          }
+        }
+
+        if (syncCal && state.accessToken) {
+          setSyncProgress(75, "syncing", `Updating ${state.activeCalendarName} Calendar...`);
+          await upsertCalendarEventForPackage(entry);
+        }
+
+        setSyncProgress(100, "done", `Saved ${entry.vendor} to Master Sheet${syncCal ? ` & ${state.activeCalendarName} Calendar` : ""}`);
+      } catch (err) {
+        setStatus(`Save error: ${err.message}`, true);
+      }
+    }
+
+    async function upsertCalendarEventForPackage(entry) {
+      const calId = getActiveCalendarId();
+      const parsedDate = parseDisplayDateToIso(entry.expectedDate);
+      if (!parsedDate) return;
+
+      const prefix = entry.rcvd ? "✅️" : "";
+      const summary = `${prefix}${entry.carrier ? entry.carrier + " " : ""}(${entry.vendor}) - ${entry.items}`;
+      const description = [
+        `Order #: ${entry.orderNum || "N/A"}`,
+        `Carrier: ${entry.carrier || "TBD"}`,
+        `Tracking #: ${entry.trackingNum || "Awaiting dispatch"}`,
+        `Destination: ${entry.destination}`,
+        `Notes: ${entry.notes}`
+      ].join("\n");
+
+      const nextDayIso = addOneDayIso(parsedDate);
+      const query = encodeURIComponent(entry.orderNum || entry.vendor);
+      const existing = await gapiFetch(
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${query}&singleEvents=true&maxResults=10`
+      );
+      const matches = (existing.items || []).filter((ev) => eventMatchesRow(ev, entry));
+
+      if (matches.length > 1) return;
+
+      const eventBody = {
+        summary,
+        description,
+        start: { date: parsedDate },
+        end: { date: nextDayIso }
+      };
+
+      if (matches.length === 1) {
+        await gapiFetch(
+          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(matches[0].id)}`,
+          { method: "PATCH", body: JSON.stringify(eventBody) }
+        );
+      } else {
+        await gapiFetch(
+          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`,
+          { method: "POST", body: JSON.stringify(eventBody) }
+        );
+      }
+    }
+
+    function parseDisplayDateToIso(str) {
+      if (!str) return null;
+      const cleaned = str.replace(/\(.*?\)/gi, "").split("–")[0].split("-")[0].trim();
+      const withYear = /20\d{2}/.test(cleaned) ? cleaned : `${cleaned}, 2026`;
+      const d = new Date(withYear);
+      if (isNaN(d.getTime())) return null;
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function addOneDayIso(isoDate) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + 1));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function openFollowUpModal(editIndex = -1) {
+      document.getElementById("editFollowUpIndex").value = String(editIndex);
+      document.getElementById("btnDeleteFollowUp").style.display = editIndex >= 0 ? "inline-flex" : "none";
+      if (editIndex >= 0 && state.followUpRows[editIndex]) {
+        const f = state.followUpRows[editIndex];
+        document.getElementById("followUpModalTitle").textContent = "Edit Follow-Up Item";
+        document.getElementById("fuPriority").value = f.priority || "MEDIUM";
+        document.getElementById("fuVendorOrder").value = f.vendorOrder;
+        document.getElementById("fuIssue").value = f.issue;
+        document.getElementById("fuNextAction").value = f.nextAction;
+      } else {
+        document.getElementById("followUpModalTitle").textContent = "+ Follow-Up & Monitoring Item";
+        document.getElementById("followUpForm").reset();
+        document.getElementById("fuPriority").value = "MEDIUM";
+      }
+      document.getElementById("followUpModal").classList.add("open");
+    }
+
+    async function deleteCurrentFollowUpRow() {
+      const idx = Number(document.getElementById("editFollowUpIndex").value);
+      if (idx < 0 || !state.followUpRows[idx]) return;
+      const removed = state.followUpRows.splice(idx, 1)[0];
+      saveLocalCache();
+      renderAll();
+      closeModal("followUpModal");
+      try {
+        setSyncProgress(50, "syncing", `Deleting follow-up: ${removed.vendorOrder}...`);
+        await persistFullTablesToSheet();
+        setSyncProgress(100, "done", `Deleted follow-up: ${removed.vendorOrder}`);
+      } catch (err) {
+        setStatus(`Delete follow-up error: ${err.message}`, true);
+      }
+    }
+
+    async function saveFollowUpEntry(e) {
+      e.preventDefault();
+      const editIdx = Number(document.getElementById("editFollowUpIndex").value);
+      const item = {
+        rowNumber: editIdx >= 0 ? state.followUpRows[editIdx].rowNumber : state.followUpRows.length + 2,
+        priority: document.getElementById("fuPriority").value,
+        vendorOrder: document.getElementById("fuVendorOrder").value.trim(),
+        issue: document.getElementById("fuIssue").value.trim(),
+        nextAction: document.getElementById("fuNextAction").value.trim()
+      };
+
+      const values = [[item.priority, item.vendorOrder, item.issue, item.nextAction]];
+      if (editIdx >= 0) {
+        state.followUpRows[editIdx] = item;
+      } else {
+        state.followUpRows.push(item);
+      }
+
+      saveLocalCache();
+      renderAll();
+      closeModal("followUpModal");
+
+      try {
+        setSyncProgress(55, "syncing", `Saving Follow-Up item: ${item.vendorOrder}...`);
+        if (state.spreadsheetId && state.accessToken) {
+          if (editIdx >= 0) {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/FollowUp!A${item.rowNumber}:D${item.rowNumber}?valueInputOption=USER_ENTERED`,
+              { method: "PUT", body: JSON.stringify({ values }) }
+            );
+          } else {
+            await gapiFetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(state.spreadsheetId)}/values/FollowUp!A:D:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+              { method: "POST", body: JSON.stringify({ values }) }
+            );
+          }
+        }
+        setSyncProgress(100, "done", `Saved Follow-Up item: ${item.vendorOrder}`);
+      } catch (err) {
+        setStatus(`Follow-Up save error: ${err.message}`, true);
+      }
+    }
+
+    async function syncNow() {
+      if (!state.accessToken) {
+        setStatus("Sign in with Google before clicking Sync Now.", true);
+        return;
+      }
+      if (!state.spreadsheetId) {
+        openSheetSetupModal();
+        return;
+      }
+
+      const btn = document.getElementById("btnSyncNow");
+      btn.disabled = true;
+      setSyncProgress(8, "syncing", `Loading Master Sheet & initializing ${state.activeCalendarName} sync...`);
+
+      try {
+        await loadFromMasterSheet();
+        setSyncProgress(15, "syncing", "Reconciling Gmail & Calendar records...");
+        const calId = getActiveCalendarId();
+        const totalRows = Math.max(1, state.trackerRows.length);
+
+        for (let i = 0; i < state.trackerRows.length; i++) {
+          const row = state.trackerRows[i];
+          const stepPct = 15 + Math.round(((i + 1) / totalRows) * 70);
+          setSyncProgress(stepPct, "syncing", `Checking ${row.vendor || `Row ${i + 1}`} (${i + 1}/${state.trackerRows.length})...`);
+
+          if (row.rcvd) {
+            normalizeDeliveredRow(row);
+            continue;
+          }
+
+          const cleanVendor = (row.vendor || "").replace(/\(.*?\)/g, "").trim();
+          const primaryId = row.orderNum || (row.trackingNum && !/awaiting|pending/i.test(row.trackingNum) ? row.trackingNum : cleanVendor);
+          if (!primaryId) continue;
+
+          const calRes = await gapiFetch(
+            `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?q=${encodeURIComponent(primaryId)}&singleEvents=true&maxResults=10`
+          );
+          const calMatches = (calRes.items || []).filter((ev) => eventMatchesRow(ev, row));
+          let calUpdatedMs = 0;
+          let calMergedDate = "";
+          let calMarkedRcvd = false;
+
+          if (calMatches.length > 0) {
+            calMergedDate = mergeCalendarEventDates(calMatches);
+            for (const ev of calMatches) {
+              const u = Date.parse(ev.updated || ev.created || 0) || 0;
+              if (u > calUpdatedMs) calUpdatedMs = u;
+              if (/^(?:✅️|✅|✓)/u.test((ev.summary || "").trim())) calMarkedRcvd = true;
+            }
+          }
+
+          const gmailQuery = `"${primaryId}" -from:me -category:promotions`;
+          const gmailList = await gapiFetch(
+            `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(gmailQuery)}&maxResults=3`
+          );
+          let gmailUpdatedMs = 0;
+          let gmailEta = "";
+          let gmailTracking = "";
+          let gmailCarrier = "";
+          let gmailSnippet = "";
+          let gmailDelivered = false;
+
+          if ((gmailList.messages || []).length > 0) {
+            const topMsg = await gapiFetch(
+              `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(gmailList.messages[0].id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=Date`
+            );
+            const subj = ((topMsg.payload && topMsg.payload.headers) || []).find((h) => h.name === "Subject")?.value || "";
+            const combined = `${subj} ${topMsg.snippet || ""}`;
+            gmailUpdatedMs = Number(topMsg.internalDate || 0);
+            gmailEta = extractEtaDate(combined);
+            gmailTracking = extractTrackingNumber(combined);
+            gmailCarrier = extractCarrier(combined);
+            gmailSnippet = topMsg.snippet || "";
+            gmailDelivered = /\bdelivered\b/i.test(combined);
+          }
+
+          if (calMarkedRcvd || gmailDelivered) {
+            row.rcvd = true;
+          }
+
+          if (gmailUpdatedMs > calUpdatedMs && gmailUpdatedMs > 0) {
+            if (gmailTracking && /awaiting|pending/i.test(row.trackingNum)) {
+              row.trackingNum = gmailTracking;
+            }
+            if (gmailCarrier && (!row.carrier || row.carrier === "Pending")) {
+              row.carrier = gmailCarrier;
+            }
+            if (gmailEta) {
+              row.expectedDate = gmailEta;
+            }
+            if (gmailSnippet && !row.notes.includes(gmailSnippet.slice(0, 40))) {
+              row.notes = `${gmailSnippet.slice(0, 130)} (Gmail ${formatShortDate(gmailUpdatedMs)})`;
+            }
+            if (calMatches.length === 1 && gmailEta) {
+              await upsertCalendarEventForPackage(row);
+            }
+          } else if (calMergedDate && calUpdatedMs >= gmailUpdatedMs) {
+            const suffixMatch = row.expectedDate.match(/(\(.*?\))/);
+            const suffix = suffixMatch ? ` ${suffixMatch[1]}` : "";
+            row.expectedDate = `${calMergedDate}${suffix}`;
+          }
+
+          if (row.rcvd) {
+            normalizeDeliveredRow(row);
+          }
+        }
+
+        setSyncProgress(92, "syncing", "Writing reconciled updates to Master Sheet...");
+        await persistFullTablesToSheet();
+
+        const stamp = new Date().toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: CONFIG.TIMEZONE
+        });
+        state.lastSyncText = `Reconciled ${state.activeCalendarName} & Gmail – Updated ${stamp}`;
+        saveLocalCache();
+        renderAll();
+        setSyncProgress(100, "done", `Sync complete (${state.activeCalendarName} + Gmail + Master Sheet)`);
+      } catch (err) {
+        setStatus(`Sync error: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function updatePrintOrientation() {
+      const mode = document.getElementById("printOrientation").value;
+      const styleEl = document.getElementById("dynamic-page-style");
+      if (mode === "portrait") {
+        styleEl.textContent = `@page { size: 8.5in 11in; margin: 0.25in; }`;
+      } else {
+        styleEl.textContent = `@page { size: 11in 8.5in; margin: 0.25in; }`;
+      }
+    }
+
+    function applyOnePagePrintScale() {
+      updatePrintOrientation();
+      const mode = document.getElementById("printOrientation").value;
+      const printableHeightPx = mode === "portrait" ? 995 : 755;
+      const container = document.getElementById("sheetContainer");
+      container.style.setProperty("--print-scale", "1");
+
+      const contentHeight = container.scrollHeight;
+      if (contentHeight > printableHeightPx) {
+        const scale = Math.max(0.45, Number((printableHeightPx / contentHeight).toFixed(3)));
+        container.style.setProperty("--print-scale", String(scale));
+      }
+    }
+
+    function resetPrintScale() {
+      document.getElementById("sheetContainer").style.setProperty("--print-scale", "1");
+    }
+
+    function printOnePage() {
+      applyOnePagePrintScale();
+      window.print();
+    }
+  </script>
+</body>
+</html>
