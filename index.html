@@ -634,10 +634,10 @@
       color: #cbd5e1;
     }
 
-    /* Dynamic Print Page Rule (Defaults to 11in 8.5in Landscape) */
+    /* Multi-Page Friendly Print Styles */
     @page {
       size: 11in 8.5in;
-      margin: 0.25in;
+      margin: 0.3in;
     }
 
     @media print {
@@ -648,11 +648,9 @@
 
       html, body {
         width: 100%;
-        height: 100%;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
-        overflow: hidden !important;
       }
 
       .no-print,
@@ -670,16 +668,25 @@
       .sheet-container {
         margin: 0 !important;
         max-width: none !important;
+        width: 100% !important;
         border: 1px solid #16325c !important;
         box-shadow: none !important;
-        transform-origin: top left;
-        transform: scale(var(--print-scale, 1));
-        width: calc(100% / var(--print-scale, 1)) !important;
-        page-break-inside: avoid;
-        break-inside: avoid;
       }
 
-      /* Strip screen-only tracking URLs in print output */
+      thead {
+        display: table-header-group;
+      }
+
+      tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .followup-section {
+        break-inside: auto;
+        page-break-inside: auto;
+      }
+
       .tracking-link {
         display: none !important;
       }
@@ -691,13 +698,13 @@
       }
 
       th, td {
-        padding: 3px 5px !important;
-        font-size: 9pt !important;
-        line-height: 1.2 !important;
+        padding: 4px 6px !important;
+        font-size: 8.5pt !important;
+        line-height: 1.25 !important;
       }
 
       .banner-bar {
-        padding: 5px 8px !important;
+        padding: 6px 9px !important;
       }
 
       .kpi-box {
@@ -712,7 +719,7 @@
   <style id="dynamic-page-style">
     @page {
       size: 11in 8.5in;
-      margin: 0.25in;
+      margin: 0.3in;
     }
   </style>
 </head>
@@ -757,10 +764,10 @@
     <div class="toolbar-group">
       <span id="sheetBadge" class="sheet-id-badge" title="Active Master Sheet">Sheet: Not Connected</span>
       <select id="printOrientation" class="select-compact" onchange="updatePrintOrientation()" title="Print Page Orientation">
-        <option value="landscape" selected>11" × 8.5" Landscape (1-Page)</option>
-        <option value="portrait">8.5" × 11" Portrait (1-Page)</option>
+        <option value="landscape" selected>11" × 8.5" Landscape</option>
+        <option value="portrait">8.5" × 11" Portrait</option>
       </select>
-      <button class="btn" onclick="printOnePage()">Print (1 of 1)</button>
+      <button class="btn" onclick="printSheet()">Print Sheet</button>
 
       <!-- Centered Percentile + Horizontal Progression Bar Capsule -->
       <div id="syncProgressCapsule" class="sync-progress-capsule" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="Sync Progress">
@@ -860,7 +867,7 @@
     <!-- Bottom Sheet Footer -->
     <footer class="sheet-footer">
       <span id="footerLeft">Package Delivery Tracker Master • Owner: barbourfam61@gmail.com</span>
-      <span>HP ENVY Inspire 7900 Print Ready • Page 1 of 1</span>
+      <span>HP ENVY Inspire 7900 Print Ready</span>
     </footer>
   </main>
 
@@ -1035,7 +1042,9 @@
         SHEET_ID: "pdt_master_spreadsheet_id_v1",
         TRACKER_CACHE: "pdt_tracker_rows_cache_v1",
         FOLLOWUP_CACHE: "pdt_followup_rows_cache_v1",
-        LAST_SYNC: "pdt_last_sync_ts_v1"
+        LAST_SYNC: "pdt_last_sync_ts_v1",
+        ACCESS_TOKEN: "pdt_oauth_access_token_v1",
+        TOKEN_EXPIRY: "pdt_oauth_token_expiry_v1"
       },
       REGISTERED_CALENDARS: [
         "Family",
@@ -1063,14 +1072,9 @@
       updateBannerDateTitle();
       enforceDefaultFamilyCalendar();
       loadLocalCacheIfAny();
+      restoreSessionTokenIfValid();
       updateSheetBadge();
       updatePrintOrientation();
-      setSyncProgress(0, "idle", "Signed out • Manual sync guardrail active");
-
-      if (state.accessToken) {
-        document.getElementById("btnMasterSheet").disabled = false;
-        document.getElementById("btnSyncNow").disabled = false;
-      }
 
       document.addEventListener("click", (e) => {
         const wrap = document.getElementById("calDropdownWrap");
@@ -1078,10 +1082,52 @@
           document.getElementById("calDropdownMenu").classList.remove("open");
         }
       });
-
-      window.addEventListener("beforeprint", applyOnePagePrintScale);
-      window.addEventListener("afterprint", resetPrintScale);
     });
+
+    function saveSessionToken(token, expiresInSeconds) {
+      state.accessToken = token;
+      state.tokenExpiry = Date.now() + (Number(expiresInSeconds || 3500) * 1000);
+      try {
+        sessionStorage.setItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN, state.accessToken);
+        sessionStorage.setItem(CONFIG.STORAGE_KEYS.TOKEN_EXPIRY, String(state.tokenExpiry));
+      } catch (_) {}
+      setSignedInUi(true);
+    }
+
+    function clearSessionToken() {
+      state.accessToken = null;
+      state.tokenExpiry = 0;
+      try {
+        sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
+        sessionStorage.removeItem(CONFIG.STORAGE_KEYS.TOKEN_EXPIRY);
+      } catch (_) {}
+      setSignedInUi(false);
+    }
+
+    function setSignedInUi(isSignedIn) {
+      const btnSignIn = document.getElementById("btnSignIn");
+      const btnMaster = document.getElementById("btnMasterSheet");
+      const btnSync = document.getElementById("btnSyncNow");
+      if (btnSignIn) btnSignIn.textContent = isSignedIn ? "Signed In ✓" : "Sign In with Google";
+      if (btnMaster) btnMaster.disabled = !isSignedIn;
+      if (btnSync) btnSync.disabled = !isSignedIn;
+    }
+
+    function restoreSessionTokenIfValid() {
+      try {
+        const tok = sessionStorage.getItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
+        const exp = Number(sessionStorage.getItem(CONFIG.STORAGE_KEYS.TOKEN_EXPIRY) || 0);
+        if (tok && exp > Date.now() + 60000) {
+          state.accessToken = tok;
+          state.tokenExpiry = exp;
+          setSignedInUi(true);
+          setSyncProgress(0, "idle", "Session restored • Click Sync Now to reconcile");
+          return;
+        }
+      } catch (_) {}
+      setSignedInUi(false);
+      setSyncProgress(0, "idle", "Signed out • Manual sync guardrail active");
+    }
 
     function updateBannerDateTitle() {
       const now = new Date();
@@ -1122,10 +1168,6 @@
       localStorage.setItem(CONFIG.STORAGE_KEYS.LAST_SYNC, state.lastSyncText);
     }
 
-    /**
-     * Updates the centered percentile / "Done!" readout & horizontal progress bar.
-     * Replaces momentary 100% directly with "Done!" upon completion.
-     */
     function setSyncProgress(percent, mode = "syncing", tooltip = "") {
       const capsule = document.getElementById("syncProgressCapsule");
       const label = document.getElementById("syncProgressLabel");
@@ -1187,6 +1229,14 @@
         `Active Calendar: ${state.activeCalendarName} • ${state.lastSyncText} (${activeCount} Active Orders)`;
     }
 
+    function formatNowTimestamp() {
+      return new Date().toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: CONFIG.TIMEZONE
+      });
+    }
+
     async function onAuthTokenReceived(tokenResponse) {
       if (!tokenResponse || tokenResponse.error) {
         const errMsg = tokenResponse && tokenResponse.error
@@ -1195,12 +1245,8 @@
         setStatus(errMsg, true);
         return;
       }
-      state.accessToken = tokenResponse.access_token;
-      state.tokenExpiry = Date.now() + (Number(tokenResponse.expires_in || 3500) * 1000);
-      document.getElementById("btnSignIn").textContent = "Signed In ✓";
-      document.getElementById("btnMasterSheet").disabled = false;
-      document.getElementById("btnSyncNow").disabled = false;
-      setSyncProgress(0, "idle", "Signed in • Ready (no auto-lookups executed)");
+      saveSessionToken(tokenResponse.access_token, tokenResponse.expires_in);
+      setSyncProgress(0, "idle", "Signed in • Click Sync Now to reconcile");
 
       await resolveRegisteredCalendars();
 
@@ -1244,6 +1290,7 @@
       return new Promise((resolve, reject) => {
         if (!state.tokenClient) {
           if (!window.google || !google.accounts || !google.accounts.oauth2) {
+            clearSessionToken();
             reject(new Error("Please click 'Sign In with Google' first."));
             return;
           }
@@ -1263,11 +1310,7 @@
             state.tokenClient.callback = onAuthTokenReceived;
             reject(new Error((resp && resp.error) || "Token refresh failed"));
           } else {
-            state.accessToken = resp.access_token;
-            state.tokenExpiry = Date.now() + (Number(resp.expires_in || 3500) * 1000);
-            document.getElementById("btnSignIn").textContent = "Signed In ✓";
-            document.getElementById("btnMasterSheet").disabled = false;
-            document.getElementById("btnSyncNow").disabled = false;
+            saveSessionToken(resp.access_token, resp.expires_in);
             state.tokenClient.callback = onAuthTokenReceived;
             resolve(state.accessToken);
           }
@@ -1286,6 +1329,10 @@
         options.headers || {}
       );
       const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        clearSessionToken();
+        throw new Error("Session expired (401). Please click 'Sign In with Google'.");
+      }
       if (!res.ok) {
         const errText = await res.text();
         throw new Error(`API ${res.status}: ${errText}`);
@@ -1517,6 +1564,7 @@
           }))
           .filter((r) => r.vendorOrder || r.issue || r.nextAction);
 
+        state.lastSyncText = `Loaded from Sheet at ${formatNowTimestamp()}`;
         saveLocalCache();
         renderAll();
         setStatus(`Loaded ${state.trackerRows.length} packages from Master Sheet`);
@@ -1625,6 +1673,10 @@
       return dates.length > 1 && first !== last ? `${first} – ${last}` : first;
     }
 
+    function escapeRegex(str) {
+      return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
     function extractVendorFromText(text, fallbackQuery = "") {
       const known = [
         "GunMag Warehouse",
@@ -1644,7 +1696,7 @@
         "FedEx"
       ];
       for (const k of known) {
-        if (new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text)) {
+        if (new RegExp(escapeRegex(k), "i").test(text)) {
           return k;
         }
       }
@@ -2291,9 +2343,80 @@
       }
     }
 
+    /**
+     * Scans recent Gmail messages for updates matching active (unreceived) orders.
+     * Detects "was delivered" / "Delivered" scans and updated tracking/ETA info.
+     */
+    async function scanGmailForActiveUpdates() {
+      let updatedCount = 0;
+      const gmailList = await gapiFetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent("newer_than:14d (delivered OR shipped OR tracking OR \"out for delivery\" OR \"expected delivery\") -from:me -category:promotions")}&maxResults=25`
+      );
+      const msgs = gmailList.messages || [];
+      const details = [];
+
+      for (const m of msgs) {
+        try {
+          const msgDetail = await gapiFetch(
+            `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`
+          );
+          const headers = (msgDetail.payload && msgDetail.payload.headers) || [];
+          const subj = (headers.find((h) => h.name === "Subject") || {}).value || "";
+          const snip = msgDetail.snippet || "";
+          details.push({
+            subj,
+            snip,
+            combined: `${subj} ${snip}`,
+            lower: `${subj} ${snip}`.toLowerCase(),
+            ts: Number(msgDetail.internalDate || 0)
+          });
+        } catch (_) {}
+      }
+
+      details.sort((a, b) => b.ts - a.ts);
+
+      for (const row of state.trackerRows) {
+        if (row.rcvd) continue;
+        const orderKey = (row.orderNum || "").trim().toLowerCase();
+        const trkKey = (row.trackingNum || "").replace(/\s+/g, "").toLowerCase();
+        const hasValidTrk = trkKey && !/awaiting|pending|n\/a|none/.test(trkKey);
+
+        const match = details.find((d) => {
+          if (orderKey && orderKey.length >= 4 && d.lower.includes(orderKey)) return true;
+          if (hasValidTrk && trkKey.length >= 8 && d.lower.replace(/\s+/g, "").includes(trkKey)) return true;
+          return false;
+        });
+
+        if (!match) continue;
+
+        let changed = false;
+        if (/\b(?:was delivered|has been delivered|order delivered|delivered today|left at|delivered on)\b/i.test(match.combined)) {
+          row.rcvd = true;
+          row.notes = `Delivered (Gmail ${formatShortDate(match.ts)}): ${match.subj}`.slice(0, 220);
+          normalizeDeliveredRow(row);
+          changed = true;
+        } else {
+          const foundTrk = extractTrackingNumber(match.combined);
+          if (foundTrk && (!hasValidTrk || /awaiting/i.test(row.trackingNum))) {
+            row.trackingNum = foundTrk;
+            changed = true;
+          }
+          const foundEta = extractEtaDate(match.combined);
+          if (foundEta && /tbd|awaiting|placeholder/i.test(row.expectedDate)) {
+            row.expectedDate = foundEta;
+            changed = true;
+          }
+        }
+
+        if (changed) updatedCount++;
+      }
+
+      return updatedCount;
+    }
+
     async function syncNow() {
       try {
-        setSyncProgress(15, "syncing", "Ensuring authentication & Master Sheet...");
+        setSyncProgress(10, "syncing", "Ensuring authentication & Master Sheet...");
         await ensureValidToken();
 
         if (!state.spreadsheetId) {
@@ -2311,11 +2434,19 @@
           return;
         }
 
-        setSyncProgress(45, "syncing", "Loading latest Master Sheet rows...");
+        setSyncProgress(30, "syncing", "Loading latest Master Sheet rows...");
         await ensureSheetTabsAndHeaders();
         await loadFromMasterSheet();
 
-        setSyncProgress(75, "syncing", `Reconciling ${state.activeCalendarName} calendar markers...`);
+        setSyncProgress(55, "syncing", "Scanning Gmail for shipping & delivery updates...");
+        const gmailUpdates = await scanGmailForActiveUpdates();
+
+        if (gmailUpdates > 0) {
+          setSyncProgress(72, "syncing", `Writing ${gmailUpdates} Gmail update(s) to Master Sheet...`);
+          await persistFullTablesToSheet();
+        }
+
+        setSyncProgress(85, "syncing", `Reconciling ${state.activeCalendarName} calendar markers...`);
         await resolveRegisteredCalendars();
         for (const row of state.trackerRows) {
           if (row.rcvd) {
@@ -2323,15 +2454,10 @@
           }
         }
 
-        const nowLabel = new Date().toLocaleTimeString("en-US", {
-          hour: "numeric",
-          minute: "2-digit",
-          timeZone: CONFIG.TIMEZONE
-        });
-        state.lastSyncText = `Synced Today at ${nowLabel}`;
+        state.lastSyncText = `Synced Today at ${formatNowTimestamp()}${gmailUpdates > 0 ? ` • ${gmailUpdates} updated` : ""}`;
         saveLocalCache();
-        updateBannerMeta();
-        setSyncProgress(100, "done", `Synced with Master Sheet & ${state.activeCalendarName} at ${nowLabel}`);
+        renderAll();
+        setSyncProgress(100, "done", `Synced with Master Sheet, Gmail & ${state.activeCalendarName} at ${formatNowTimestamp()}`);
       } catch (err) {
         setStatus(`Sync error: ${err.message}`, true);
       }
@@ -2342,41 +2468,15 @@
       const dynStyle = document.getElementById("dynamic-page-style");
       if (!dynStyle) return;
       if (mode === "portrait") {
-        dynStyle.textContent = `@page { size: 8.5in 11in; margin: 0.25in; }`;
+        dynStyle.textContent = `@page { size: 8.5in 11in; margin: 0.3in; }`;
       } else {
-        dynStyle.textContent = `@page { size: 11in 8.5in; margin: 0.25in; }`;
+        dynStyle.textContent = `@page { size: 11in 8.5in; margin: 0.3in; }`;
       }
     }
 
-    function applyOnePagePrintScale() {
-      const container = document.getElementById("sheetContainer");
-      if (!container) return;
-      const mode = document.getElementById("printOrientation").value;
-      const pageW = mode === "portrait" ? 8.0 : 10.5;
-      const pageH = mode === "portrait" ? 10.5 : 8.0;
-      const pxW = pageW * 96;
-      const pxH = pageH * 96;
-
-      container.style.setProperty("--print-scale", "1");
-      const rect = container.getBoundingClientRect();
-      const ratioW = rect.width > 0 ? pxW / rect.width : 1;
-      const ratioH = rect.height > 0 ? pxH / rect.height : 1;
-      const scale = Math.min(1, ratioW, ratioH);
-      container.style.setProperty("--print-scale", String(Number(scale.toFixed(4))));
-    }
-
-    function resetPrintScale() {
-      const container = document.getElementById("sheetContainer");
-      if (container) {
-        container.style.removeProperty("--print-scale");
-      }
-    }
-
-    function printOnePage() {
+    function printSheet() {
       updatePrintOrientation();
-      applyOnePagePrintScale();
       window.print();
-      setTimeout(resetPrintScale, 600);
     }
   </script>
 </body>
