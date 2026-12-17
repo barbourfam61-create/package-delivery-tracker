@@ -1800,7 +1800,7 @@
       }
       return {
         recipientName: CONFIG.DEFAULT_OWNER_NAME,
-        address: CONFIG.DEFAULT_ADDRESS
+        address: CONFIG.DEFAULT_ADDRESS.replace(/\\n/g, "\n")
       };
     }
 
@@ -2494,6 +2494,26 @@
       }
     }
 
+    function isOrderOrShipmentMessage(subj, snip, bodyText) {
+      const text = `${subj} ${snip}`;
+      if (/\b(?:inquiry|restock|pricing|cart|newsletter|digest|unsubscribe|survey|feedback)\b/i.test(subj) && !/\b(?:shipped|delivered|tracking|out for delivery)\b/i.test(text)) {
+        return false;
+      }
+      return /\b(?:order\s*#?|order#:|order confirmation|has shipped|order shipped|out for delivery|expected delivery|was delivered|has been delivered|tracking\s*(?:number|#|id)?|4PX[0-9A-Z]{6,}|1Z[0-9A-Z]{10,}|(?:92|93|94|95)\d{14,})\b/i.test(
+        `${text} ${bodyText.slice(0, 800)}`
+      );
+    }
+
+    function trackingAlreadyInRows(trk) {
+      const norm = String(trk || "").replace(/\s+/g, "").toLowerCase();
+      if (!norm || norm.length < 8) return false;
+      return state.trackerRows.some((r) => {
+        const existing = String(r.trackingNum || "").replace(/\s+/g, "").toLowerCase();
+        const existingNotes = String(r.notes || "").replace(/\s+/g, "").toLowerCase();
+        return existing.includes(norm) || existingNotes.includes(norm);
+      });
+    }
+
     async function scanGmailForActiveAndNewOrders() {
       let updatedCount = 0;
       let createdCount = 0;
@@ -2522,6 +2542,8 @@
             bodyText = extractPlainTextFromPayload(fullMsg.payload);
           }
 
+          if (!isOrderOrShipmentMessage(subj, snip, bodyText)) continue;
+
           const combined = `${subj} ${snip} ${bodyText}`;
           details.push({
             id: m.id,
@@ -2546,7 +2568,7 @@
         const hasValidTrk = trkKey && !/awaiting|pending|n\/a|none/.test(trkKey);
 
         const matches = details.filter((d) => {
-          if (orderKey && orderKey.length >= 4 && d.lower.includes(orderKey)) return true;
+          if (orderKey && orderKey.length >= 5 && d.lower.includes(orderKey)) return true;
           if (hasValidTrk && trkKey.length >= 8 && d.lower.replace(/\s+/g, "").includes(trkKey)) return true;
           return false;
         });
@@ -2591,15 +2613,14 @@
 
       // 2. Discover new orders not yet in Tracker
       for (const d of details) {
-        const orderNum = extractOrderNumber(d.combined);
+        const hasExplicitOrderLabel = /\b(?:order\s*#?|order#:|order confirmation)\b/i.test(`${d.subj} ${d.snip} ${d.bodyText.slice(0, 600)}`);
+        const orderNum = hasExplicitOrderLabel ? extractOrderNumber(`${d.subj} ${d.snip} ${d.bodyText.slice(0, 600)}`) : "";
         const trackingNum = extractTrackingNumber(d.combined);
         if (!orderNum && !trackingNum) continue;
 
-        const alreadyTracked = state.trackerRows.some((r) => {
-          if (orderNum && r.orderNum && r.orderNum.toLowerCase() === orderNum.toLowerCase()) return true;
-          if (trackingNum && r.trackingNum && r.trackingNum.replace(/\s+/g, "").toLowerCase() === trackingNum.replace(/\s+/g, "").toLowerCase()) return true;
-          return false;
-        });
+        const alreadyTracked =
+          (orderNum && state.trackerRows.some((r) => r.orderNum && r.orderNum.toLowerCase() === orderNum.toLowerCase())) ||
+          trackingAlreadyInRows(trackingNum);
         if (alreadyTracked) continue;
 
         const vendor = extractVendorFromText(`${d.from} ${d.subj}`, "");
