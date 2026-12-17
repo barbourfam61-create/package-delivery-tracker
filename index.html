@@ -928,6 +928,10 @@
         <div id="lookupStatus" style="font-size: 11.5px; color: #475569; margin-bottom: 8px;">
           Lookup is strictly manual—nothing runs until you click <strong>Search Gmail &amp; Calendar</strong>.
         </div>
+        <div class="lookup-bar" style="background: #f0fdf4; border-color: #bbf7d0; margin-top: 6px;">
+          <input type="text" id="quickSightingInput" placeholder="Paste push notification / app sighting (e.g., PCNation UPS 1Z6514940338098310 ETA Fri Dec 18 10:30am-1:30pm)" />
+          <button type="button" class="btn btn-success" onclick="parseQuickSighting()">Parse Sighting</button>
+        </div>
         <div id="lookupResultsList" class="match-list"></div>
 
         <form id="entryForm" onsubmit="savePackageEntry(event)">
@@ -1753,7 +1757,7 @@
     }
 
     function extractOrderNumber(text) {
-      const m = String(text || "").match(/\b(?:Order\s*#?\s*|#)?([A-Z]{2,5}\d{4,10}|\d{2}-\d{5}-\d{5}|\d{3}-\d{7}-\d{7}|\d{6,11})\b/i);
+      const m = String(text || "").match(/\b(?:Order\s*(?:Number|No\.?|#)?\s*[:#]?\s*|Invoice\s*#?\s*[:#]?\s*|Confirmation\s*#?\s*[:#]?\s*)([A-Z]{1,5}\d{4,10}|\d{2}-\d{5}-\d{5}|\d{3}-\d{7}-\d{7}|\d{5,18})\b/i);
       return m ? m[1] : "";
     }
 
@@ -2312,6 +2316,30 @@
       document.getElementById("lookupStatus").textContent = `Applied fields from ${c.source}. Review and click Save.`;
     }
 
+    function parseQuickSighting() {
+      const raw = document.getElementById("quickSightingInput").value.trim();
+      if (!raw) {
+        document.getElementById("lookupStatus").textContent = "Paste a notification or app tracking snippet first.";
+        return;
+      }
+      const vendor = extractVendorFromText(raw, "");
+      const carrier = extractCarrier(raw);
+      const trk = extractTrackingNumber(raw);
+      const eta = extractEtaDate(raw);
+      const orderNum = extractOrderNumber(raw);
+
+      if (vendor && vendor !== "Vendor") document.getElementById("fVendor").value = vendor;
+      if (carrier) document.getElementById("fCarrier").value = carrier;
+      if (trk) document.getElementById("fTrackingNum").value = trk;
+      if (eta) document.getElementById("fExpectedDate").value = eta;
+      if (orderNum) document.getElementById("fOrderNum").value = orderNum;
+
+      const existingNotes = document.getElementById("fNotes").value.trim();
+      const sightingNote = `App sighting (${formatNowTimestamp()}): ${raw}`;
+      document.getElementById("fNotes").value = existingNotes ? `${existingNotes} | ${sightingNote}` : sightingNote;
+      document.getElementById("lookupStatus").textContent = "Parsed notification sighting into form fields. Review and click Save.";
+    }
+
     async function upsertCalendarEventForRow(row, options = {}) {
       const calId = getActiveCalendarId();
       const searchTerm = row.orderNum || row.trackingNum || row.vendor;
@@ -2340,7 +2368,8 @@
         isReceived: row.rcvd
       });
 
-      const existingDesc = matches.length > 0 ? (matches[0].description || "") : "";
+      const existingEvent = matches.length > 0 ? matches[0] : null;
+      const existingDesc = existingEvent ? (existingEvent.description || "") : "";
       const description = mergeDescriptionComparatively(existingDesc, {
         orderNum: row.orderNum,
         carrier: row.carrier,
@@ -2351,24 +2380,46 @@
         detailsText: options.detailsText || ""
       });
 
-      const bodyPayload = {
-        summary,
-        description,
-        location: address,
-        start: { date: startIso },
-        end: { date: endIso }
-      };
+      if (existingEvent) {
+        // Non-destructive update: preserve custom titles & multi-day date windows
+        const existingTitle = (existingEvent.summary || "").trim();
+        let nextTitle = existingTitle || summary;
+        if (row.rcvd) {
+          nextTitle = `✅️${nextTitle.replace(/^(?:✅️|✅|✓)\s*/u, "").replace(/^\(Placeholder\)\s*/i, "")}`;
+        } else if (!isPlaceholder && /^\(Placeholder\)\s*/i.test(nextTitle)) {
+          nextTitle = nextTitle.replace(/^\(Placeholder\)\s*/i, "");
+        }
 
-      if (matches.length > 0) {
+        const existingStart = existingEvent.start && existingEvent.start.date;
+        const existingEnd = existingEvent.end && existingEvent.end.date;
+        const isMultiDay = existingStart && existingEnd && (new Date(existingEnd) - new Date(existingStart)) > 86400000 * 1.1;
+
+        const patchPayload = {
+          summary: nextTitle,
+          description,
+          location: existingEvent.location || address
+        };
+        if (!isMultiDay && !isPlaceholder && startIso) {
+          patchPayload.start = { date: startIso };
+          patchPayload.end = { date: endIso };
+        }
+
         await gapiFetch(
-          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(matches[0].id)}`,
+          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(existingEvent.id)}`,
           {
             method: "PATCH",
-            body: JSON.stringify(bodyPayload)
+            body: JSON.stringify(patchPayload)
           }
         );
       } else {
-        bodyPayload.attendees = CONFIG.DEFAULT_ATTENDEES;
+        const bodyPayload = {
+          summary,
+          description,
+          location: address,
+          start: { date: startIso },
+          end: { date: endIso },
+          attendees: CONFIG.DEFAULT_ATTENDEES
+        };
         await gapiFetch(
           `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`,
           {
