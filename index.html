@@ -419,6 +419,12 @@
       text-decoration: line-through;
     }
 
+    tbody tr.row-rcvd a,
+    .no-strike {
+      text-decoration: none !important;
+      display: inline-block;
+    }
+
     tbody tr.row-rcvd a {
       color: var(--rcvd-text);
     }
@@ -1038,6 +1044,12 @@
       ].join(" "),
       MASTER_SHEET_NAME: "Package Delivery Tracker Master",
       TIMEZONE: "America/New_York",
+      DEFAULT_OWNER_NAME: "Timothy Barbour",
+      DEFAULT_ADDRESS: "557 W Tart Rd\nDunn, NC 28334-6970",
+      DEFAULT_ATTENDEES: [
+        { email: "barbourfam61@gmail.com", displayName: "Timothy Barbour", optional: true },
+        { email: "jfgbarbour@gmail.com", displayName: "Jane Barbour", optional: true }
+      ],
       STORAGE_KEYS: {
         SHEET_ID: "pdt_master_spreadsheet_id_v1",
         TRACKER_CACHE: "pdt_tracker_rows_cache_v1",
@@ -1632,6 +1644,27 @@
       });
     }
 
+    function addDaysToIso(isoStr, days) {
+      const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return "";
+      const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days, 12, 0, 0));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+    }
+
+    function msToIsoDate(ms) {
+      const dt = new Date(ms || Date.now());
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: CONFIG.TIMEZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(dt);
+      const y = parts.find((p) => p.type === "year").value;
+      const mo = parts.find((p) => p.type === "month").value;
+      const da = parts.find((p) => p.type === "day").value;
+      return `${y}-${mo}-${da}`;
+    }
+
     function parseDisplayDateToIso(str) {
       if (!str) return null;
       const cleaned = String(str).trim();
@@ -1703,10 +1736,17 @@
       return fallbackQuery || "Vendor";
     }
 
+    function extractQuantity(text) {
+      const m = String(text || "").match(/\b(?:qty[:\s]*|x\s*)?(\d{1,2})\s*x\b|\bqty[:\s]+(\d{1,2})\b/i);
+      const q = m ? (m[1] || m[2]) : "1";
+      return `(${q}x)`;
+    }
+
     function extractItemFromText(text) {
       const clean = String(text || "")
         .replace(/^(?:✅️|✅|✓)\s*/u, "")
         .replace(/^(?:Re|Fwd):\s*/i, "")
+        .replace(/^(?:\(Placeholder\)\s*)/i, "")
         .replace(/^(?:Placeholder:|Your Order Has Been Delivered|Your .* Order Has Shipped!?|An Update on Your Order)/i, "")
         .trim();
       return clean.slice(0, 120);
@@ -1722,8 +1762,9 @@
       if (/1Z[0-9A-Z]{16}/i.test(t) || /\bUPS\b/i.test(t)) return "UPS";
       if (/\bFedEx\b/i.test(t)) return "FedEx";
       if (/\bUSPS\b/i.test(t) || /\b(92|93|94|95)\d{18,22}\b/.test(t)) return "USPS";
-      if (/\b4PX\b/i.test(t)) return "4PX / USPS";
-      if (/\bAmazon\b/i.test(t)) return "Amazon";
+      if (/\b4PX\b/i.test(t)) return "4PX";
+      if (/\bCainiao\b/i.test(t)) return "Cainiao";
+      if (/\bAmazon\b/i.test(t) && /\bTBA[0-9A-Z]{8,}/i.test(t)) return "Amazon";
       return "";
     }
 
@@ -1746,6 +1787,106 @@
       if (!m) return "";
       const iso = parseDisplayDateToIso(m[0]);
       return iso ? formatIsoToDisplayDate(iso) : m[0];
+    }
+
+    function extractRecipientNameAndAddress(text) {
+      const t = String(text || "");
+      if (/anna\s+(?:marie\s+)?rhodes|201\s+downs\s+rd/i.test(t)) {
+        const isAndrew = /andrew\s+rhodes/i.test(t);
+        return {
+          recipientName: isAndrew ? "Andrew Rhodes" : "Anna Rhodes",
+          address: "201 Downs Rd, Hodges, SC 29653"
+        };
+      }
+      return {
+        recipientName: CONFIG.DEFAULT_OWNER_NAME,
+        address: CONFIG.DEFAULT_ADDRESS
+      };
+    }
+
+    function decodeBase64Url(data) {
+      try {
+        const normalized = data.replace(/-/g, "+").replace(/_/g, "/");
+        return decodeURIComponent(escape(atob(normalized)));
+      } catch (_) {
+        try {
+          return atob(data.replace(/-/g, "+").replace(/_/g, "/"));
+        } catch (__) {
+          return "";
+        }
+      }
+    }
+
+    function extractPlainTextFromPayload(payload) {
+      if (!payload) return "";
+      if (payload.mimeType === "text/plain" && payload.body && payload.body.data) {
+        return decodeBase64Url(payload.body.data);
+      }
+      if (payload.parts && payload.parts.length) {
+        for (const p of payload.parts) {
+          const text = extractPlainTextFromPayload(p);
+          if (text) return text;
+        }
+      }
+      if (payload.body && payload.body.data) {
+        return decodeBase64Url(payload.body.data).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      }
+      return "";
+    }
+
+    function buildEventTitle({ isPlaceholder, carrier, vendor, qty, item, recipientName, isReceived }) {
+      const prefix = isReceived ? "✅️" : "";
+      const ph = (!isReceived && isPlaceholder) ? "(Placeholder) " : "";
+      const method = carrier ? carrier : "Delivery Method UNK ATT";
+      const vPart = `(${vendor || "Vendor"})`;
+      const qPart = qty || "(1x)";
+      const itemPart = (item || "Order").slice(0, 80);
+      const recSuffix = recipientName && recipientName !== CONFIG.DEFAULT_OWNER_NAME ? ` [${recipientName}]` : "";
+      return `${prefix}${ph}${method} ${vPart} - ${qPart} ${itemPart}${recSuffix}`.slice(0, 240);
+    }
+
+    function mergeDescriptionComparatively(existingDesc, updates) {
+      const lines = String(existingDesc || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const out = [];
+      let orderSet = false;
+      let trkSet = false;
+      let shipToSet = false;
+      let statusSet = false;
+
+      const carrierPrefix = updates.carrier ? `${updates.carrier}: ` : "";
+      const newOrderLine = updates.orderNum ? `Order#: ${updates.orderNum}` : "";
+      const newTrkLine = updates.trackingNum ? `${carrierPrefix}${updates.trackingNum}` : "";
+      const newShipToLine = updates.address ? `Ship To: ${updates.recipientName} (${updates.address.replace(/\n/g, ", ")})` : "";
+      const newStatusLine = updates.statusLine || "";
+
+      for (const line of lines) {
+        if (/^Order#?:/i.test(line)) {
+          out.push(newOrderLine || line);
+          orderSet = true;
+        } else if (/^(?:USPS|UPS|FedEx|4PX|Cainiao|Amazon|Tracking(?:\s*ID|#)?):/i.test(line) && newTrkLine) {
+          out.push(newTrkLine);
+          trkSet = true;
+        } else if (/^Ship To:/i.test(line) && newShipToLine) {
+          out.push(newShipToLine);
+          shipToSet = true;
+        } else if (/^Status:/i.test(line) && newStatusLine) {
+          out.push(newStatusLine);
+          statusSet = true;
+        } else {
+          out.push(line);
+        }
+      }
+
+      const prepend = [];
+      if (!orderSet && newOrderLine) prepend.push(newOrderLine);
+      const result = [...prepend, ...out];
+      if (!trkSet && newTrkLine) result.push(newTrkLine);
+      if (!shipToSet && newShipToLine) result.push(newShipToLine);
+      if (!statusSet && newStatusLine) result.push(newStatusLine);
+      if (updates.detailsText && !result.some((l) => l.includes(updates.detailsText.slice(0, 40)))) {
+        result.push(updates.detailsText.slice(0, 450));
+      }
+      return result.join("\n");
     }
 
     function normalizeDeliveredRow(row) {
@@ -1836,6 +1977,10 @@
         .replace(/"/g, "&quot;");
     }
 
+    function formatNotesWithNoStrikeEmoji(notes) {
+      return escapeHtml(notes).replace(/(✅️|✅)/g, '<span class="no-strike">$1</span>');
+    }
+
     function renderTrackerTable() {
       const tbody = document.getElementById("trackerBody");
       if (!state.trackerRows.length) {
@@ -1868,7 +2013,7 @@
               <td class="col-carrier">${escapeHtml(row.carrier)}</td>
               <td class="col-tracking">${trackingCellHtml}</td>
               <td class="col-dest">${escapeHtml(row.destination)}</td>
-              <td class="col-notes">${escapeHtml(row.notes)}</td>
+              <td class="col-notes">${formatNotesWithNoStrikeEmoji(row.notes)}</td>
               <td class="center no-strike col-actions">
                 <div class="row-actions">
                   <button class="mini-btn" onclick="openEntryModal(${idx})" title="Edit Row">Edit</button>
@@ -1998,7 +2143,7 @@
     function eventMatchesRow(ev, row) {
       const hay = `${ev.summary || ""} ${ev.description || ""}`.toLowerCase();
       if (row.orderNum && hay.includes(row.orderNum.toLowerCase())) return true;
-      if (row.trackingNum && !/awaiting|pending/i.test(row.trackingNum) && hay.includes(row.trackingNum.toLowerCase())) return true;
+      if (row.trackingNum && !/awaiting|pending|n\/a|none/i.test(row.trackingNum) && hay.includes(row.trackingNum.toLowerCase())) return true;
       const v = (row.vendor || "").toLowerCase().replace(/\(.*?\)/g, "").trim();
       return v.length >= 4 && hay.includes(v);
     }
@@ -2167,7 +2312,7 @@
       document.getElementById("lookupStatus").textContent = `Applied fields from ${c.source}. Review and click Save.`;
     }
 
-    async function upsertCalendarEventForRow(row) {
+    async function upsertCalendarEventForRow(row, options = {}) {
       const calId = getActiveCalendarId();
       const searchTerm = row.orderNum || row.trackingNum || row.vendor;
       if (!searchTerm) return;
@@ -2177,37 +2322,42 @@
       );
       const matches = (listRes.items || []).filter((ev) => eventMatchesRow(ev, row));
 
-      const prefix = row.rcvd ? "✅️" : "";
-      const orderPart = row.orderNum ? ` (Order #${row.orderNum})` : "";
-      const summary = `${prefix}${row.carrier ? row.carrier + " " : ""}(${row.vendor}) - ${row.items}${orderPart}`.slice(0, 240);
-      const description = [
-        `Vendor: ${row.vendor}`,
-        `Item(s): ${row.items}`,
-        row.orderNum ? `Order #: ${row.orderNum}` : "",
-        row.carrier ? `Carrier: ${row.carrier}` : "",
-        row.trackingNum ? `Tracking #: ${row.trackingNum}` : "",
-        row.destination ? `Destination: ${row.destination}` : "",
-        row.notes ? `Notes: ${row.notes}` : ""
-      ].filter(Boolean).join("\n");
+      const recipientInfo = extractRecipientNameAndAddress(`${row.destination} ${row.notes}`);
+      const recipientName = options.recipientName || recipientInfo.recipientName;
+      const address = options.address || recipientInfo.address;
+      const parsedIso = parseDisplayDateToIso(row.expectedDate);
+      const isPlaceholder = !parsedIso || /tbd|awaiting|backordered|placeholder/i.test(row.expectedDate || "");
+      const startIso = parsedIso || addDaysToIso(msToIsoDate(options.emailTimestamp || Date.now()), 7);
+      const endIso = addDaysToIso(startIso, 1);
 
-      const isoStart = parseDisplayDateToIso(row.expectedDate);
+      const summary = buildEventTitle({
+        isPlaceholder,
+        carrier: row.carrier && !/awaiting|unk/i.test(row.carrier) ? row.carrier : "",
+        vendor: row.vendor,
+        qty: extractQuantity(row.items),
+        item: row.items,
+        recipientName,
+        isReceived: row.rcvd
+      });
+
+      const existingDesc = matches.length > 0 ? (matches[0].description || "") : "";
+      const description = mergeDescriptionComparatively(existingDesc, {
+        orderNum: row.orderNum,
+        carrier: row.carrier,
+        trackingNum: row.trackingNum && !/awaiting|pending|n\/a|none/i.test(row.trackingNum) ? row.trackingNum : "",
+        recipientName,
+        address,
+        statusLine: row.notes ? `Status: ${row.notes}` : "",
+        detailsText: options.detailsText || ""
+      });
+
       const bodyPayload = {
         summary,
         description,
-        location: row.destination || ""
+        location: address,
+        start: { date: startIso },
+        end: { date: endIso }
       };
-
-      if (isoStart) {
-        const startDt = new Date(Date.UTC(
-          Number(isoStart.slice(0, 4)),
-          Number(isoStart.slice(5, 7)) - 1,
-          Number(isoStart.slice(8, 10))
-        ));
-        const nextDt = new Date(startDt.getTime() + 86400000);
-        const endIso = `${nextDt.getUTCFullYear()}-${String(nextDt.getUTCMonth() + 1).padStart(2, "0")}-${String(nextDt.getUTCDate()).padStart(2, "0")}`;
-        bodyPayload.start = { date: isoStart };
-        bodyPayload.end = { date: endIso };
-      }
 
       if (matches.length > 0) {
         await gapiFetch(
@@ -2217,7 +2367,8 @@
             body: JSON.stringify(bodyPayload)
           }
         );
-      } else if (isoStart) {
+      } else {
+        bodyPayload.attendees = CONFIG.DEFAULT_ATTENDEES;
         await gapiFetch(
           `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`,
           {
@@ -2343,14 +2494,11 @@
       }
     }
 
-    /**
-     * Scans recent Gmail messages for updates matching active (unreceived) orders.
-     * Detects "was delivered" / "Delivered" scans and updated tracking/ETA info.
-     */
-    async function scanGmailForActiveUpdates() {
+    async function scanGmailForActiveAndNewOrders() {
       let updatedCount = 0;
+      let createdCount = 0;
       const gmailList = await gapiFetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent("newer_than:14d (delivered OR shipped OR tracking OR \"out for delivery\" OR \"expected delivery\") -from:me -category:promotions")}&maxResults=25`
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent("newer_than:21d (order OR delivered OR shipped OR tracking OR \"out for delivery\" OR \"expected delivery\") -from:me -category:promotions -category:social")}&maxResults=30`
       );
       const msgs = gmailList.messages || [];
       const details = [];
@@ -2362,56 +2510,128 @@
           );
           const headers = (msgDetail.payload && msgDetail.payload.headers) || [];
           const subj = (headers.find((h) => h.name === "Subject") || {}).value || "";
+          const from = (headers.find((h) => h.name === "From") || {}).value || "";
           const snip = msgDetail.snippet || "";
+          const combinedMeta = `${from} ${subj} ${snip}`;
+
+          let bodyText = "";
+          if (/order|shipped|delivered|tracking|expected delivery/i.test(combinedMeta)) {
+            const fullMsg = await gapiFetch(
+              `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=full`
+            );
+            bodyText = extractPlainTextFromPayload(fullMsg.payload);
+          }
+
+          const combined = `${subj} ${snip} ${bodyText}`;
           details.push({
+            id: m.id,
             subj,
+            from,
             snip,
-            combined: `${subj} ${snip}`,
-            lower: `${subj} ${snip}`.toLowerCase(),
+            bodyText,
+            combined,
+            lower: combined.toLowerCase(),
             ts: Number(msgDetail.internalDate || 0)
           });
         } catch (_) {}
       }
 
-      details.sort((a, b) => b.ts - a.ts);
+      details.sort((a, b) => a.ts - b.ts);
 
+      // 1. Update existing active rows
       for (const row of state.trackerRows) {
         if (row.rcvd) continue;
         const orderKey = (row.orderNum || "").trim().toLowerCase();
         const trkKey = (row.trackingNum || "").replace(/\s+/g, "").toLowerCase();
         const hasValidTrk = trkKey && !/awaiting|pending|n\/a|none/.test(trkKey);
 
-        const match = details.find((d) => {
+        const matches = details.filter((d) => {
           if (orderKey && orderKey.length >= 4 && d.lower.includes(orderKey)) return true;
           if (hasValidTrk && trkKey.length >= 8 && d.lower.replace(/\s+/g, "").includes(trkKey)) return true;
           return false;
         });
 
-        if (!match) continue;
+        if (!matches.length) continue;
 
         let changed = false;
-        if (/\b(?:was delivered|has been delivered|order delivered|delivered today|left at|delivered on)\b/i.test(match.combined)) {
-          row.rcvd = true;
-          row.notes = `Delivered (Gmail ${formatShortDate(match.ts)}): ${match.subj}`.slice(0, 220);
-          normalizeDeliveredRow(row);
-          changed = true;
-        } else {
-          const foundTrk = extractTrackingNumber(match.combined);
-          if (foundTrk && (!hasValidTrk || /awaiting/i.test(row.trackingNum))) {
-            row.trackingNum = foundTrk;
+        const latest = matches[matches.length - 1];
+        for (const match of matches) {
+          if (/\b(?:was delivered|has been delivered|order delivered|delivered today|left at|delivered on)\b/i.test(match.combined)) {
+            row.rcvd = true;
+            row.notes = `Delivered (Gmail ${formatShortDate(match.ts)}): ${match.subj}`.slice(0, 220);
+            normalizeDeliveredRow(row);
             changed = true;
-          }
-          const foundEta = extractEtaDate(match.combined);
-          if (foundEta && /tbd|awaiting|placeholder/i.test(row.expectedDate)) {
-            row.expectedDate = foundEta;
-            changed = true;
+          } else {
+            const foundTrk = extractTrackingNumber(match.combined);
+            if (foundTrk && (!hasValidTrk || /awaiting/i.test(row.trackingNum))) {
+              row.trackingNum = foundTrk;
+              changed = true;
+            }
+            const foundCarrier = extractCarrier(match.combined);
+            if (foundCarrier && !row.carrier) {
+              row.carrier = foundCarrier;
+              changed = true;
+            }
+            const foundEta = extractEtaDate(match.combined);
+            if (foundEta && /tbd|awaiting|placeholder/i.test(row.expectedDate)) {
+              row.expectedDate = foundEta;
+              changed = true;
+            }
           }
         }
 
-        if (changed) updatedCount++;
+        if (changed) {
+          updatedCount++;
+          await upsertCalendarEventForRow(row, {
+            emailTimestamp: latest.ts,
+            detailsText: latest.snip
+          });
+        }
       }
 
-      return updatedCount;
+      // 2. Discover new orders not yet in Tracker
+      for (const d of details) {
+        const orderNum = extractOrderNumber(d.combined);
+        const trackingNum = extractTrackingNumber(d.combined);
+        if (!orderNum && !trackingNum) continue;
+
+        const alreadyTracked = state.trackerRows.some((r) => {
+          if (orderNum && r.orderNum && r.orderNum.toLowerCase() === orderNum.toLowerCase()) return true;
+          if (trackingNum && r.trackingNum && r.trackingNum.replace(/\s+/g, "").toLowerCase() === trackingNum.replace(/\s+/g, "").toLowerCase()) return true;
+          return false;
+        });
+        if (alreadyTracked) continue;
+
+        const vendor = extractVendorFromText(`${d.from} ${d.subj}`, "");
+        if (!vendor || vendor === "Vendor") continue;
+
+        const eta = extractEtaDate(d.combined);
+        const carrier = extractCarrier(d.combined);
+        const recInfo = extractRecipientNameAndAddress(d.combined);
+        const newRow = {
+          rowNumber: state.trackerRows.length + 2,
+          rcvd: /\b(?:was delivered|has been delivered|order delivered|delivered today|left at|delivered on)\b/i.test(d.combined),
+          expectedDate: eta || `TBD (Placeholder: ${formatIsoToDisplayDate(addDaysToIso(msToIsoDate(d.ts), 7))})`,
+          vendor,
+          items: extractItemFromText(d.subj),
+          orderNum: orderNum || "",
+          carrier: carrier || "",
+          trackingNum: trackingNum || "Awaiting dispatch",
+          destination: recInfo.recipientName === CONFIG.DEFAULT_OWNER_NAME ? "Dunn, NC" : `${recInfo.recipientName} (Hodges, SC)`,
+          notes: `Imported from Gmail (${formatShortDate(d.ts)}): ${d.subj}`.slice(0, 220)
+        };
+
+        state.trackerRows.push(newRow);
+        createdCount++;
+        await upsertCalendarEventForRow(newRow, {
+          emailTimestamp: d.ts,
+          recipientName: recInfo.recipientName,
+          address: recInfo.address,
+          detailsText: d.snip
+        });
+      }
+
+      return { updatedCount, createdCount };
     }
 
     async function syncNow() {
@@ -2438,23 +2658,24 @@
         await ensureSheetTabsAndHeaders();
         await loadFromMasterSheet();
 
-        setSyncProgress(55, "syncing", "Scanning Gmail for shipping & delivery updates...");
-        const gmailUpdates = await scanGmailForActiveUpdates();
+        setSyncProgress(55, "syncing", "Scanning Gmail & Family Calendar for updates...");
+        await resolveRegisteredCalendars();
+        const { updatedCount, createdCount } = await scanGmailForActiveAndNewOrders();
 
-        if (gmailUpdates > 0) {
-          setSyncProgress(72, "syncing", `Writing ${gmailUpdates} Gmail update(s) to Master Sheet...`);
+        if (updatedCount > 0 || createdCount > 0) {
+          setSyncProgress(75, "syncing", `Writing ${updatedCount} update(s) & ${createdCount} new order(s) to Master Sheet...`);
           await persistFullTablesToSheet();
         }
 
-        setSyncProgress(85, "syncing", `Reconciling ${state.activeCalendarName} calendar markers...`);
-        await resolveRegisteredCalendars();
+        setSyncProgress(88, "syncing", `Reconciling ${state.activeCalendarName} calendar markers...`);
         for (const row of state.trackerRows) {
           if (row.rcvd) {
             await syncCalendarReceivedPrefix(row, true);
           }
         }
 
-        state.lastSyncText = `Synced Today at ${formatNowTimestamp()}${gmailUpdates > 0 ? ` • ${gmailUpdates} updated` : ""}`;
+        const totalChanges = updatedCount + createdCount;
+        state.lastSyncText = `Synced Today at ${formatNowTimestamp()}${totalChanges > 0 ? ` • ${updatedCount} updated, ${createdCount} new` : ""}`;
         saveLocalCache();
         renderAll();
         setSyncProgress(100, "done", `Synced with Master Sheet, Gmail & ${state.activeCalendarName} at ${formatNowTimestamp()}`);
